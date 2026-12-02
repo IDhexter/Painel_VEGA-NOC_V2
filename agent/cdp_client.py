@@ -181,11 +181,14 @@ def navigate(ws_url, url, timeout=15):
     return cdp_call(ws_url, "Page.navigate", {"url": url}, timeout=timeout)
 
 
-def capture_screenshot(ws_url, fmt="png", timeout=20):
+def capture_screenshot(ws_url, fmt="png", quality=None, timeout=20):
+    params = {"format": fmt, "fromSurface": True}
+    if fmt == "jpeg" and quality is not None:
+        params["quality"] = int(quality)
     res = cdp_call(
         ws_url,
         "Page.captureScreenshot",
-        {"format": fmt, "fromSurface": True},
+        params,
         timeout=timeout,
     )
     b64 = res.get("result", {}).get("data")

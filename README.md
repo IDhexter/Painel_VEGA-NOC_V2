@@ -58,15 +58,20 @@ Painel_VEGA-NOC_V2/
 ├── README.md                    # Documentação principal
 ├── agent/
 │   ├── cdp_client.py            # Cliente WebSocket/HTTP CDP puro em Python 3.6+ stdlib
-│   ├── noc_kiosk_v2.py          # Controlador unificado de telas, login CDP, carrossel e watchdog
+│   ├── control_api.py           # API HTTP embarcada (:8765) com CORS, screenshot JPEG e PIN
+│   ├── noc_kiosk_v2.py          # Controlador unificado de telas, login CDP, carrossel, API e watchdog
+│   ├── rpi_api.py               # Serviço companion (:8765) para os Raspberry Pis centrais
 │   └── start_noc_v2.sh          # Wrapper X11/LightDM/LXDE para systemd
 ├── config/
 │   └── noc_wall.json            # Mapa declarativo das 10 telas (usando placeholders ${...})
 ├── docs/
 │   ├── ARCHITECTURE.md          # Detalhes técnicos da engine V2
 │   └── ROLLBACK.md              # Procedimento de rollback instantâneo para V1
+├── grafana/
+│   └── build_voc_sorocaba_dashboard.py  # Gerador/publicador do painel interativo (10 TVs) no Grafana
 ├── scripts/
-│   ├── deploy_v2.py             # Deploy remoto, backup automático, rollback e captura CDP
+│   ├── deploy_v2.py             # Deploy remoto Mini-PCs, backup automático, rollback e captura CDP
+│   ├── deploy_rpi_api.py        # Deploy do serviço companion (:8765) nos 2 Raspberry Pis
 │   └── health_check.py          # Inspeção de saúde em tempo real via SSH
 └── systemd/
     └── noc-kiosk-v2.service     # Unit systemd com Restart=always
@@ -107,7 +112,21 @@ python scripts/deploy_v2.py --all
 python scripts/health_check.py --host VOC-SOR-TELA01-06
 ```
 
-### 5. Rollback Instantâneo para V1
+### 5. Controle Interativo pelo Grafana (API HTTP `:8765` + Dashboard `VOC - Sorocaba`)
+Todos os 6 hosts (4 Mini-Desktops via `noc-kiosk-v2.service` e 2 Raspberry Pis via `noc-rpi-api.service`) expõem uma API HTTP leve na porta `8765` com endpoints `GET /api/status`, `GET /api/screenshot/<id>`, `POST /api/screen/<id>/action` (`next|prev|goto|pause|resume|reload|restart_browser`) e `POST /api/screen/<id>/config` (alteração de links/ordem/tempo com hot-reload via CDP em ~2s), protegida por PIN (`NOC_API_PIN` no `.env` / `secrets.env`).
+
+```bash
+# Implantar API companion nos 2 Raspberry Pis centrais
+python scripts/deploy_rpi_api.py --all
+
+# Exportar JSON do painel interativo (10 TVs) para importar no Grafana
+python grafana/build_voc_sorocaba_dashboard.py --export-json VOC_Sorocaba.json
+
+# Ou publicar diretamente via API (requer GRAFANA_API_TOKEN ou GRAFANA_ADMIN_USER/PASSWORD no .env)
+python grafana/build_voc_sorocaba_dashboard.py --publish
+```
+
+### 6. Rollback Instantâneo para V1
 Consulte [docs/ROLLBACK.md](docs/ROLLBACK.md) ou execute diretamente:
 
 ```bash
@@ -133,8 +152,8 @@ cat /tmp/noc-v2-status.json
 
 ## Status do Rollout
 
-- [x] **`VOC-SOR-TELA01-06` (Telas 1 e 6 — Piloto):** Backup V1 completo + V2 implantada e validada (incluindo reboot).
-- [x] **`VOC-SOR-TELA02-07` (Telas 2 e 7):** Backup V1 completo + V2 implantada e validada.
-- [x] **`VOC-SOR-TELA04-09` (Telas 4 e 9):** Backup V1 completo + V2 implantada e validada com teste de reboot.
-- [x] **`VOC-SOR-TELA05-10` (Telas 5 e 10):** Backup V1 completo + V2 implantada e validada com teste de reboot (corrigido bug de vírgula em Rotagyn/BAMEX SP e RAM reduzida de 4,7 GB para ~1 GB).
-- [ ] **`VOC-SOR-TELA03` (Tela 3) & `VOC-SOR-TELA08` (Tela 8):** Migração opcional dos Raspberry Pis após validação nos Mini-Desktops.
+- [x] **`VOC-SOR-TELA01-06` (Telas 1 e 6 — Piloto):** Backup V1 completo + V2 + API `:8765` implantados e validados (incluindo reboot).
+- [x] **`VOC-SOR-TELA02-07` (Telas 2 e 7):** Backup V1 completo + V2 + API `:8765` implantados e validados.
+- [x] **`VOC-SOR-TELA04-09` (Telas 4 e 9):** Backup V1 completo + V2 + API `:8765` implantados e validados com teste de reboot.
+- [x] **`VOC-SOR-TELA05-10` (Telas 5 e 10):** Backup V1 completo + V2 + API `:8765` implantados e validados com teste de reboot (corrigido bug de vírgula em Rotagyn/BAMEX SP e RAM reduzida de 4,7 GB para ~1 GB).
+- [x] **`VOC-SOR-TELA03` (Tela 3) & `VOC-SOR-TELA08` (Tela 8):** API companion (`noc-rpi-api.service` na porta `:8765`) implantada e validada para preview ao vivo e controle remoto pelo Grafana (migração total do kiosk dos RPis para V2 continua opcional).

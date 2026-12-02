@@ -48,9 +48,13 @@ def resolve_env_path(cli_env):
 
 
 def validate_local_files(config_path):
-    # Valida sintaxe Python antes de qualquer envio remoto
-    for py_file in (REPO_ROOT / "agent" / "cdp_client.py", REPO_ROOT / "agent" / "noc_kiosk_v2.py"):
-        py_compile.compile(str(py_file), doraise=True)
+    # Valida sintaxe Python em memoria (evita conflito de __pycache__ em deploys paralelos)
+    for py_file in (
+        REPO_ROOT / "agent" / "cdp_client.py",
+        REPO_ROOT / "agent" / "control_api.py",
+        REPO_ROOT / "agent" / "noc_kiosk_v2.py",
+    ):
+        compile(py_file.read_text(encoding="utf-8"), str(py_file), "exec")
     with open(str(config_path), "r", encoding="utf-8") as fh:
         return json.load(fh)
 
@@ -138,13 +142,14 @@ chown -R {u}:{u} "$BDIR"
             merged["xrandr_layout"] = host_cfg["xrandr_layout"]
         merged["screens"] = host_cfg["screens"]
 
-        # 4. Monta secrets.env local do host (somente variaveis de dashboard)
+        # 4. Monta secrets.env local do host (somente variaveis de dashboard + PIN da API)
         secret_keys = [
             "GRAFANA_BASE_URL",
             "GRAFANA_LEGACY_URL",
             "ZABBIX_BASE_URL",
             "GRAFANA_USER",
             "GRAFANA_PASSWORD",
+            "NOC_API_PIN",
         ]
         secrets_lines = ["# Gerado por deploy_v2.py — permissao 600"]
         for k in secret_keys:
@@ -159,6 +164,12 @@ chown -R {u}:{u} "$BDIR"
                 sftp,
                 (REPO_ROOT / "agent" / "cdp_client.py").read_text(encoding="utf-8"),
                 "{}/cdp_client.py".format(app_dir),
+                0o755,
+            )
+            sftp_put_lf(
+                sftp,
+                (REPO_ROOT / "agent" / "control_api.py").read_text(encoding="utf-8"),
+                "{}/control_api.py".format(app_dir),
                 0o755,
             )
             sftp_put_lf(
@@ -223,6 +234,12 @@ pkill -u {u} -f "msedge" 2>/dev/null || true
 pkill -u {u} -f "chromium-browser" 2>/dev/null || true
 pkill -u {u} -f "crashpad_handler" 2>/dev/null || true
 sleep 2
+
+# Libera porta 8765/tcp da Micro-API no firewalld (mesmo padrao do VNC 5900/tcp)
+if command -v firewall-cmd >/dev/null 2>&1 && systemctl is-active firewalld >/dev/null 2>&1; then
+  {sudo}firewall-cmd --permanent --add-port=8765/tcp >/dev/null 2>&1 || true
+  {sudo}firewall-cmd --reload >/dev/null 2>&1 || true
+fi
 
 {sudo}systemctl daemon-reload
 {sudo}systemctl enable noc-kiosk-v2.service
