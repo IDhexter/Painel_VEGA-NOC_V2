@@ -1,0 +1,236 @@
+{
+  "version": "2.0",
+  "defaults": {
+    "display": ":0",
+    "health_interval_seconds": 10,
+    "daily_recycle_hour": 4,
+    "profile_base_dir": "~/.local/share/noc-v2",
+    "status_file": "/tmp/noc-v2-status.json"
+  },
+  "hosts": {
+    "VOC-SOR-TELA01-06": {
+      "enabled": true,
+      "role": "mini-desktop-pilot",
+      "host_env": "MINI_PC_COL1_HOST",
+      "ssh_user_env": "MINI_PC_SSH_USER",
+      "ssh_pass_env": "MINI_PC_SSH_PASSWORD",
+      "run_user": "vegaadm",
+      "xrandr_layout": [
+        { "output": "HDMI-1", "mode": "1920x1080", "pos": [0, 0], "primary": true },
+        { "output": "HDMI-2", "mode": "1920x1080", "pos": [0, 1080], "primary": false }
+      ],
+      "screens": [
+        {
+          "screen_id": "01",
+          "name": "Tela 1 — Real Juridica (Topo Col. 1)",
+          "output": "HDMI-1",
+          "pos": [0, 0],
+          "size": [1920, 1080],
+          "cdp_port": 9222,
+          "rotate_seconds": 60,
+          "gpu_acceleration": true,
+          "urls": [
+            "${GRAFANA_BASE_URL}/d/cetzq1lj6zda8b/real-juridica-servidores-olos?orgId=1&from=now-5m&to=now&refresh=30s&kiosk",
+            "${GRAFANA_BASE_URL}/d/betir6c6nohz4f/real-juridica-veeam-backup?orgId=1&refresh=12h&from=now-15m&to=now&kiosk",
+            "${GRAFANA_BASE_URL}/d/desp6maszw7b4c/real-juridica-network?orgId=1&refresh=30s&from=now-5m&to=now&kiosk"
+          ]
+        },
+        {
+          "screen_id": "06",
+          "name": "Tela 6 — Kontrow (Base Col. 1)",
+          "output": "HDMI-2",
+          "pos": [0, 1080],
+          "size": [1920, 1080],
+          "cdp_port": 9223,
+          "rotate_seconds": 60,
+          "gpu_acceleration": true,
+          "urls": [
+            "${GRAFANA_BASE_URL}/d/felk7lv/kontrow-servidores-01?orgId=1&from=now-5m&to=now&timezone=browser&refresh=30s&kiosk=true",
+            "${GRAFANA_BASE_URL}/d/fepbs6r/kontrow-servidores-02?orgId=1&from=now-5m&to=now&timezone=browser&refresh=30s&kiosk=true"
+          ]
+        }
+      ]
+    },
+    "VOC-SOR-TELA02-07": {
+      "enabled": false,
+      "role": "mini-desktop-pending",
+      "host_env": "MINI_PC_COL2_HOST",
+      "ssh_user_env": "MINI_PC_SSH_USER",
+      "ssh_pass_env": "MINI_PC_SSH_PASSWORD",
+      "run_user": "vegaadm",
+      "xrandr_layout": [
+        { "output": "HDMI-1", "mode": "1920x1080", "pos": [0, 0], "primary": true },
+        { "output": "HDMI-2", "mode": "1920x1080", "pos": [0, 1080], "primary": false }
+      ],
+      "screens": [
+        {
+          "screen_id": "02",
+          "name": "Tela 2 — Firewalls & Infra (Topo Col. 2)",
+          "output": "HDMI-1",
+          "pos": [0, 0],
+          "size": [1920, 1080],
+          "cdp_port": 9222,
+          "rotate_seconds": 60,
+          "gpu_acceleration": true,
+          "urls": [
+            "${GRAFANA_BASE_URL}/d/aeh8aqjuj5qf4a/firewall-vega?orgId=1&refresh=30s&from=now-5m&to=now&kiosk"
+          ]
+        },
+        {
+          "screen_id": "07",
+          "name": "Tela 7 — Servidores Multivac (Base Col. 2)",
+          "output": "HDMI-2",
+          "pos": [0, 1080],
+          "size": [1920, 1080],
+          "cdp_port": 9223,
+          "rotate_seconds": 60,
+          "gpu_acceleration": true,
+          "urls": [
+            "${GRAFANA_BASE_URL}/d/07a14bb7-1079-496f-9f96-f7b082becd2f/multivac-servidores-vega-tela-unica-noc?orgId=1&from=now-5m&to=now&kiosk&_dash.hideTimePicker=1&_dash.hideToolbar=1"
+          ]
+        }
+      ]
+    },
+    "VOC-SOR-TELA03": {
+      "enabled": false,
+      "role": "raspberry-pi-pending",
+      "host_env": "RPI_TELA03_HOST",
+      "ssh_user_env": "RPI_SSH_USER",
+      "ssh_pass_env": "RPI_SSH_PASSWORD",
+      "run_user": "pi",
+      "screens": [
+        {
+          "screen_id": "03",
+          "name": "Tela 3 — Alertas Zabbix (Centro Topo)",
+          "output": "HDMI-1",
+          "pos": [0, 0],
+          "size": [1920, 1080],
+          "cdp_port": 9222,
+          "rotate_seconds": 0,
+          "gpu_acceleration": true,
+          "urls": [
+            "${ZABBIX_BASE_URL}/zabbix.php?action=dashboard.view&dashboardid=1"
+          ]
+        }
+      ]
+    },
+    "VOC-SOR-TELA08": {
+      "enabled": false,
+      "role": "raspberry-pi-pending",
+      "host_env": "RPI_TELA08_HOST",
+      "ssh_user_env": "RPI_SSH_USER",
+      "ssh_pass_env": "RPI_SSH_PASSWORD",
+      "run_user": "pi",
+      "screens": [
+        {
+          "screen_id": "08",
+          "name": "Tela 8 — NextStream LatAm NOC TV Wallboard (Centro Base)",
+          "output": "HDMI-1",
+          "pos": [0, 0],
+          "size": [1920, 1080],
+          "cdp_port": 9222,
+          "rotate_seconds": 0,
+          "gpu_acceleration": true,
+          "urls": [
+            "${GRAFANA_BASE_URL}/d/nxs-noc-v2/nextstream-latam-noc-tv-wallboard?kiosk=true&orgId=1&from=now-6h&to=now&timezone=America%2FSao_Paulo"
+          ]
+        }
+      ]
+    },
+    "VOC-SOR-TELA04-09": {
+      "enabled": false,
+      "role": "mini-desktop-pending",
+      "host_env": "MINI_PC_COL4_HOST",
+      "ssh_user_env": "MINI_PC_SSH_USER",
+      "ssh_pass_env": "MINI_PC_SSH_PASSWORD",
+      "run_user": "vegaadm",
+      "xrandr_layout": [
+        { "output": "HDMI-1", "mode": "1920x1080", "pos": [0, 0], "primary": true },
+        { "output": "HDMI-2", "mode": "1920x1080", "pos": [0, 1080], "primary": false }
+      ],
+      "screens": [
+        {
+          "screen_id": "04",
+          "name": "Tela 4 — NextStream Network (Topo Col. 4)",
+          "output": "HDMI-1",
+          "pos": [0, 0],
+          "size": [1920, 1080],
+          "cdp_port": 9222,
+          "rotate_seconds": 60,
+          "gpu_acceleration": true,
+          "urls": [
+            "${GRAFANA_BASE_URL}/d/aen64ra28mqkgc/nextstream-network?orgId=1&refresh=30s&from=now-5m&to=now&kiosk",
+            "${GRAFANA_BASE_URL}/d/ceuz7mfoa45q8f/nextstream-network-pr?orgId=1&refresh=30s&from=now-5m&to=now&kiosk",
+            "${GRAFANA_BASE_URL}/d/ceww0o9h66fwgc/next-eqx-servidores?orgId=1&refresh=30s&from=now-5m&to=now&kiosk",
+            "${GRAFANA_BASE_URL}/d/fe59jmr/nextstream-network-switchs-bms1?orgId=1&from=now-5m&to=now&timezone=browser&refresh=30s&kiosk=true",
+            "${GRAFANA_BASE_URL}/d/admstgh/nxslinks?orgId=1&from=now-5m&to=now&timezone=browser&refresh=30s&kiosk=true",
+            "${GRAFANA_BASE_URL}/d/fehc2qj/nextstream-network-switchs-cftv-copy?orgId=1&from=now-5m&to=now&timezone=browser&refresh=1m&kiosk=true"
+          ]
+        },
+        {
+          "screen_id": "09",
+          "name": "Tela 9 — MD Adv / Logpay / OM30 (Base Col. 4)",
+          "output": "HDMI-2",
+          "pos": [0, 1080],
+          "size": [1920, 1080],
+          "cdp_port": 9223,
+          "rotate_seconds": 60,
+          "gpu_acceleration": true,
+          "urls": [
+            "${GRAFANA_BASE_URL}/d/aetit9n0t74lce/md-adv-network?orgId=1&from=now-5m&to=now&refresh=30s&kiosk",
+            "${GRAFANA_BASE_URL}/d/benga0wzc3qbke/logpay-servidores?orgId=1&refresh=30s&from=now-5m&to=now&kiosk",
+            "${GRAFANA_BASE_URL}/d/fes09qxl1vegwa/om30-servidores?orgId=1&from=now-5m&to=now&refresh=30s&kiosk",
+            "${GRAFANA_BASE_URL}/d/feh7pqn/md_adv-network-copy?orgId=1&from=now-6h&to=now&timezone=browser&kiosk=true"
+          ]
+        }
+      ]
+    },
+    "VOC-SOR-TELA05-10": {
+      "enabled": false,
+      "role": "mini-desktop-pending",
+      "host_env": "MINI_PC_COL5_HOST",
+      "ssh_user_env": "MINI_PC_SSH_USER",
+      "ssh_pass_env": "MINI_PC_SSH_PASSWORD",
+      "run_user": "vegaadm",
+      "xrandr_layout": [
+        { "output": "HDMI-1", "mode": "1920x1080", "pos": [0, 0], "primary": true },
+        { "output": "HDMI-2", "mode": "1920x1080", "pos": [0, 1080], "primary": false }
+      ],
+      "screens": [
+        {
+          "screen_id": "05",
+          "name": "Tela 5 — IPC / Hanna (Topo Col. 5)",
+          "output": "HDMI-1",
+          "pos": [0, 0],
+          "size": [1920, 1080],
+          "cdp_port": 9222,
+          "rotate_seconds": 60,
+          "gpu_acceleration": true,
+          "urls": [
+            "${GRAFANA_BASE_URL}/d/cemr9sw4fctmod/ipc-network?orgId=1&from=now-5m&to=now&timezone=browser&refresh=30s&kiosk=true",
+            "${GRAFANA_BASE_URL}/d/eeiwuroqeo740e/hanna-servidores?orgId=1&from=now-5m&to=now&refresh=30s&kiosk",
+            "${GRAFANA_BASE_URL}/d/eeizo5ffws45ca/hanna-network?orgId=1&refresh=30s&from=now-5m&to=now&kiosk"
+          ]
+        },
+        {
+          "screen_id": "10",
+          "name": "Tela 10 — BAMEX / Scherdel / IndMed / Rotagyn (Base Col. 5)",
+          "output": "HDMI-2",
+          "pos": [0, 1080],
+          "size": [1920, 1080],
+          "cdp_port": 9223,
+          "rotate_seconds": 60,
+          "gpu_acceleration": true,
+          "urls": [
+            "${GRAFANA_BASE_URL}/d/ben205vwayg3kc/ipc-servidores?orgId=1&from=now-5m&to=now&refresh=30s&kiosk",
+            "${GRAFANA_BASE_URL}/d/den2rsi4b1ipsb/bamex-network?orgId=1&refresh=30s&from=now-5m&to=now&kiosk",
+            "${GRAFANA_BASE_URL}/d/den2i2si5f474c/indmed-network?orgId=1&refresh=30s&from=now-5m&to=now&kiosk",
+            "${GRAFANA_BASE_URL}/d/denfzeab0696of/scherdel-network?orgId=1&refresh=30s&from=now-5m&to=now&kiosk",
+            "${GRAFANA_BASE_URL}/d/fe77j4p/rotagyn-servidores?orgId=1&from=now-6h&to=now&timezone=browser&refresh=30s&kiosk=true",
+            "${GRAFANA_BASE_URL}/d/fexl5wx/bamex_sp-network?orgId=1&from=now-5m&to=now&timezone=browser&refresh=30s&kiosk=true"
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,28 @@
+# Segredos e variáveis locais (NUNCA versionar)
+.env
+.env.*
+!.env.example
+secrets.env
+*.pem
+*.key
+*.crt
+*.p12
+*.ppk
+id_rsa*
+id_ed25519*
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Logs, capturas temporárias e perfis de navegador
+*.log
+logs/
+captures/
+*.png
+!docs/assets/*.png
+.DS_Store
+Thumbs.db
