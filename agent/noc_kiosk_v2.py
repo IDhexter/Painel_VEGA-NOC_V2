@@ -547,6 +547,31 @@ class NocKioskManager(object):
             if shutil.which("xdotool") and max_x > 0 and max_y > 0:
                 run_cmd(["xdotool", "mousemove", str(max_x - 1), str(max_y - 1)], env=self.x_env)
 
+    def ensure_xrandr_layout(self):
+        layout = self.cfg.get("xrandr_layout", [])
+        if not layout:
+            return
+        rc, out, _ = run_cmd(["xrandr", "--listmonitors"], env=self.x_env)
+        if rc != 0:
+            return
+        # Verifica se cada output esperado esta com a resolucao e posicao configuradas
+        needs_fix = False
+        for item in layout:
+            out_name = item["output"]
+            w, h = item["mode"].split("x")
+            px, py = item["pos"]
+            pattern = r"{out}\b.*{w}/\d+x{h}/\d+\+{px}\+{py}".format(
+                out=re.escape(out_name), w=w, h=h, px=px, py=py
+            )
+            if not re.search(pattern, out):
+                needs_fix = True
+                break
+        if needs_fix:
+            self.logger.warning("Divergencia de xrandr detectada (ex.: xfsettingsd/hotplug); reaplicando layout...")
+            self.configure_display()
+            for w in self.workers:
+                w.ensure_window_geometry(force=True)
+
     def write_status(self):
         payload = {
             "hostname": socket.gethostname(),
@@ -605,9 +630,10 @@ class NocKioskManager(object):
                 self.maybe_daily_recycle()
                 self.write_status()
 
-                # Reforca anti-screensaver e ocultacao de cursor a cada 10 min
-                if (time.time() - last_xset_ts) >= 600:
+                # Reforca anti-screensaver, resolucao xrandr e ocultacao de cursor periodicamente
+                if (time.time() - last_xset_ts) >= 120:
                     last_xset_ts = time.time()
+                    self.ensure_xrandr_layout()
                     for args in (["xset", "s", "off"], ["xset", "-dpms"], ["xset", "s", "noblank"]):
                         run_cmd(args, env=self.x_env)
 

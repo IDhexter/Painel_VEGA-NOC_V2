@@ -9,7 +9,7 @@ LOG_FILE="${NOC_V2_LOG:-$HOME/.local/share/noc-v2/noc-kiosk-v2.log}"
 
 export DISPLAY="${DISPLAY:-:0}"
 
-# Aguarda sessao X11 / LightDM ou LXDE subir apos reboot (ate 90s)
+# 1. Aguarda sessao X11 / LightDM ou LXDE subir apos reboot (ate 90s)
 XAUTH_FOUND=""
 for _ in $(seq 1 45); do
     for candidate in \
@@ -28,6 +28,17 @@ done
 
 if [ -n "$XAUTH_FOUND" ]; then
     export XAUTHORITY="$XAUTH_FOUND"
+fi
+
+# 2. Aguarda o Window Manager (xfwm4/openbox) e xfsettingsd terminarem de subir no boot
+if command -v wmctrl >/dev/null 2>&1; then
+    for _ in $(seq 1 30); do
+        if wmctrl -m >/dev/null 2>&1; then
+            sleep 3
+            break
+        fi
+        sleep 1
+    done
 fi
 
 exec /usr/bin/python3 "$APP_DIR/noc_kiosk_v2.py" \
