@@ -52,40 +52,43 @@
       ]
     },
     "VOC-SOR-TELA02-07": {
-      "enabled": false,
-      "role": "mini-desktop-pending",
+      "enabled": true,
+      "role": "mini-desktop-active",
       "host_env": "MINI_PC_COL2_HOST",
       "ssh_user_env": "MINI_PC_SSH_USER",
       "ssh_pass_env": "MINI_PC_SSH_PASSWORD",
       "run_user": "vegaadm",
       "xrandr_layout": [
-        { "output": "HDMI-1", "mode": "1920x1080", "pos": [0, 0], "primary": true },
-        { "output": "HDMI-2", "mode": "1920x1080", "pos": [0, 1080], "primary": false }
+        { "output": "HDMI-2", "mode": "1920x1080", "pos": [0, 0], "primary": true },
+        { "output": "HDMI-1", "mode": "1920x1080", "pos": [0, 1080], "primary": false }
       ],
       "screens": [
         {
           "screen_id": "02",
-          "name": "Tela 2 — Firewalls & Infra (Topo Col. 2)",
-          "output": "HDMI-1",
+          "name": "Tela 2 — SGS / Firewall Vega / Veganet (Topo Col. 2)",
+          "output": "HDMI-2",
           "pos": [0, 0],
           "size": [1920, 1080],
           "cdp_port": 9222,
           "rotate_seconds": 60,
           "gpu_acceleration": true,
           "urls": [
-            "${GRAFANA_BASE_URL}/d/aeh8aqjuj5qf4a/firewall-vega?orgId=1&refresh=30s&from=now-5m&to=now&kiosk"
+            "${GRAFANA_BASE_URL}/d/RSrT5iV4k/sgs-network-old?orgId=1&refresh=5s&from=now-5m&to=now&kiosk&_dash.hideTimePicker=1&_dash.hideToolbar=1",
+            "${GRAFANA_BASE_URL}/d/aeh8aqjuj5qf4a/firewall-vega?orgId=1&refresh=30s&from=now-5m&to=now&kiosk",
+            "${GRAFANA_BASE_URL}/d/feefrae5b3fggd/veganet?orgId=1&refresh=30s&from=now-5m&to=now&kiosk"
           ]
         },
         {
           "screen_id": "07",
-          "name": "Tela 7 — Servidores Multivac (Base Col. 2)",
-          "output": "HDMI-2",
+          "name": "Tela 7 — HES-Aruba / Multivac (Base Col. 2)",
+          "output": "HDMI-1",
           "pos": [0, 1080],
           "size": [1920, 1080],
           "cdp_port": 9223,
           "rotate_seconds": 60,
           "gpu_acceleration": true,
           "urls": [
+            "${GRAFANA_BASE_URL}/d/alzbsg4/hesaruba?orgId=1&refresh=30s&from=now-5m&to=now&kiosk&_dash.hideTimePicker=1&_dash.hideToolbar=1",
             "${GRAFANA_BASE_URL}/d/07a14bb7-1079-496f-9f96-f7b082becd2f/multivac-servidores-vega-tela-unica-noc?orgId=1&from=now-5m&to=now&kiosk&_dash.hideTimePicker=1&_dash.hideToolbar=1"
           ]
         }

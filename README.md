@@ -133,8 +133,8 @@ cat /tmp/noc-v2-status.json
 
 ## Status do Rollout
 
-- [x] **`VOC-SOR-TELA01-06` (Telas 1 e 6 — Piloto):** Backup V1 completo + V2 implantada e validada.
-- [ ] **`VOC-SOR-TELA02-07` (Telas 2 e 7):** Aguardando aprovação pós-piloto (`enabled: false`).
+- [x] **`VOC-SOR-TELA01-06` (Telas 1 e 6 — Piloto):** Backup V1 completo + V2 implantada e validada (incluindo reboot).
+- [x] **`VOC-SOR-TELA02-07` (Telas 2 e 7):** Backup V1 completo + V2 implantada e validada.
 - [ ] **`VOC-SOR-TELA04-09` (Telas 4 e 9):** Aguardando aprovação pós-piloto (`enabled: false`).
 - [ ] **`VOC-SOR-TELA05-10` (Telas 5 e 10):** Aguardando aprovação pós-piloto (`enabled: false`).
 - [ ] **`VOC-SOR-TELA03` (Tela 3) & `VOC-SOR-TELA08` (Tela 8):** Migração opcional dos Raspberry Pis após validação nos Mini-Desktops.

@@ -200,6 +200,16 @@ set -e
 {sudo}mv /tmp/noc-kiosk-v2.service /etc/systemd/system/noc-kiosk-v2.service
 {sudo}chmod 644 /etc/systemd/system/noc-kiosk-v2.service
 
+# Garante cookie X11 sincronizado com o hostname atual (evita falha apos hostnamectl sem reboot)
+XAUTH_LIVE=$(ls /run/lightdm/{u}/* {home}/.Xauthority 2>/dev/null | head -n 1 || true)
+if [ -n "$XAUTH_LIVE" ]; then
+  CURHOST=$(hostname)
+  COOKIE=$(xauth -f "$XAUTH_LIVE" list 2>/dev/null | grep -E '/unix:0[[:space:]]' | head -n 1 | awk '{{print $3}}' || true)
+  if [ -n "$COOKIE" ]; then
+    {sudo}su - {u} -c "xauth -f $XAUTH_LIVE add ${{CURHOST}}/unix:0 MIT-MAGIC-COOKIE-1 $COOKIE" 2>/dev/null || true
+  fi
+fi
+
 # Desabilita autostart V1 no XFCE (arquivo original intacto em backup_v1_rollback)
 if [ -f "{home}/.config/autostart/Sobe telas.desktop" ]; then
   {sudo}sed -i 's/^Hidden=false/Hidden=true/' "{home}/.config/autostart/Sobe telas.desktop"
