@@ -173,19 +173,24 @@ CSS_STYLES = r"""
 .nocw-cols {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 12px;
-}
-@media (max-width: 1280px) {
-  .nocw-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  grid-template-rows: auto auto auto;
+  column-gap: 12px;
+  row-gap: 10px;
 }
 .nocw-col {
   background: rgba(15,23,42,0.72);
   border: 1px solid rgba(148,163,184,0.16);
   border-radius: 14px;
   padding: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  grid-row: span 3;
+  display: grid;
+  grid-template-rows: subgrid;
+  row-gap: 10px;
+  min-width: 0;
+}
+@media (max-width: 1280px) {
+  .nocw-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; row-gap: 12px; }
+  .nocw-col { grid-row: auto; display: flex; flex-direction: column; gap: 10px; }
 }
 .nocw-col.center {
   border-color: rgba(20,184,166,0.34);
@@ -202,6 +207,8 @@ CSS_STYLES = r"""
   display: flex;
   flex-direction: column;
   gap: 8px;
+  height: 100%;
+  min-width: 0;
 }
 .nocw-tv:hover {
   transform: translateY(-2px);
@@ -265,11 +272,11 @@ CSS_STYLES = r"""
   font-size: 11.5px; font-weight: 700; color: #f1f5f9;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.nocw-chips { display: flex; flex-wrap: wrap; gap: 4px; min-height: 44px; align-content: flex-start; }
+.nocw-chips { display: flex; flex-wrap: wrap; gap: 3.5px; align-content: flex-start; }
 .nocw-chip {
-  font-size: 10.5px; font-weight: 600; color: #cbd5e1;
+  font-size: 9.8px; font-weight: 600; color: #cbd5e1;
   background: rgba(30,41,59,0.85); border: 1px solid rgba(148,163,184,0.16);
-  padding: 2px 6px; border-radius: 5px;
+  padding: 2px 5.5px; border-radius: 5px;
   max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .nocw-chip.active {
