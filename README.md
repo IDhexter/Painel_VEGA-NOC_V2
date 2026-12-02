@@ -136,5 +136,5 @@ cat /tmp/noc-v2-status.json
 - [x] **`VOC-SOR-TELA01-06` (Telas 1 e 6 — Piloto):** Backup V1 completo + V2 implantada e validada (incluindo reboot).
 - [x] **`VOC-SOR-TELA02-07` (Telas 2 e 7):** Backup V1 completo + V2 implantada e validada.
 - [x] **`VOC-SOR-TELA04-09` (Telas 4 e 9):** Backup V1 completo + V2 implantada e validada com teste de reboot.
-- [ ] **`VOC-SOR-TELA05-10` (Telas 5 e 10):** Aguardando aprovação pós-piloto (`enabled: false`).
+- [x] **`VOC-SOR-TELA05-10` (Telas 5 e 10):** Backup V1 completo + V2 implantada e validada com teste de reboot (corrigido bug de vírgula em Rotagyn/BAMEX SP e RAM reduzida de 4,7 GB para ~1 GB).
 - [ ] **`VOC-SOR-TELA03` (Tela 3) & `VOC-SOR-TELA08` (Tela 8):** Migração opcional dos Raspberry Pis após validação nos Mini-Desktops.

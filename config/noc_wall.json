@@ -189,21 +189,21 @@
       ]
     },
     "VOC-SOR-TELA05-10": {
-      "enabled": false,
-      "role": "mini-desktop-pending",
+      "enabled": true,
+      "role": "mini-desktop-active",
       "host_env": "MINI_PC_COL5_HOST",
       "ssh_user_env": "MINI_PC_SSH_USER",
       "ssh_pass_env": "MINI_PC_SSH_PASSWORD",
       "run_user": "vegaadm",
       "xrandr_layout": [
-        { "output": "HDMI-1", "mode": "1920x1080", "pos": [0, 0], "primary": true },
-        { "output": "HDMI-2", "mode": "1920x1080", "pos": [0, 1080], "primary": false }
+        { "output": "HDMI-2", "mode": "1920x1080", "pos": [0, 0], "primary": true },
+        { "output": "HDMI-1", "mode": "1920x1080", "pos": [0, 1080], "primary": false }
       ],
       "screens": [
         {
           "screen_id": "05",
-          "name": "Tela 5 — IPC / Hanna (Topo Col. 5)",
-          "output": "HDMI-1",
+          "name": "Tela 5 — IPC / Hanna / IndMed / BAMEX (Topo Col. 5)",
+          "output": "HDMI-2",
           "pos": [0, 0],
           "size": [1920, 1080],
           "cdp_port": 9222,
@@ -212,22 +212,22 @@
           "urls": [
             "${GRAFANA_BASE_URL}/d/cemr9sw4fctmod/ipc-network?orgId=1&from=now-5m&to=now&timezone=browser&refresh=30s&kiosk=true",
             "${GRAFANA_BASE_URL}/d/eeiwuroqeo740e/hanna-servidores?orgId=1&from=now-5m&to=now&refresh=30s&kiosk",
-            "${GRAFANA_BASE_URL}/d/eeizo5ffws45ca/hanna-network?orgId=1&refresh=30s&from=now-5m&to=now&kiosk"
+            "${GRAFANA_BASE_URL}/d/den2i2si5f474c/indmed-network?orgId=1&refresh=30s&from=now-5m&to=now&kiosk",
+            "${GRAFANA_BASE_URL}/d/den2rsi4b1ipsb/bamex-network?orgId=1&refresh=30s&from=now-5m&to=now&kiosk"
           ]
         },
         {
           "screen_id": "10",
-          "name": "Tela 10 — BAMEX / Scherdel / IndMed / Rotagyn (Base Col. 5)",
-          "output": "HDMI-2",
+          "name": "Tela 10 — Hanna / IPC / Scherdel / Rotagyn / BAMEX SP (Base Col. 5)",
+          "output": "HDMI-1",
           "pos": [0, 1080],
           "size": [1920, 1080],
           "cdp_port": 9223,
           "rotate_seconds": 60,
           "gpu_acceleration": true,
           "urls": [
+            "${GRAFANA_BASE_URL}/d/eeizo5ffws45ca/hanna-network?orgId=1&refresh=30s&from=now-5m&to=now&kiosk",
             "${GRAFANA_BASE_URL}/d/ben205vwayg3kc/ipc-servidores?orgId=1&from=now-5m&to=now&refresh=30s&kiosk",
-            "${GRAFANA_BASE_URL}/d/den2rsi4b1ipsb/bamex-network?orgId=1&refresh=30s&from=now-5m&to=now&kiosk",
-            "${GRAFANA_BASE_URL}/d/den2i2si5f474c/indmed-network?orgId=1&refresh=30s&from=now-5m&to=now&kiosk",
             "${GRAFANA_BASE_URL}/d/denfzeab0696of/scherdel-network?orgId=1&refresh=30s&from=now-5m&to=now&kiosk",
             "${GRAFANA_BASE_URL}/d/fe77j4p/rotagyn-servidores?orgId=1&from=now-6h&to=now&timezone=browser&refresh=30s&kiosk=true",
             "${GRAFANA_BASE_URL}/d/fexl5wx/bamex_sp-network?orgId=1&from=now-5m&to=now&timezone=browser&refresh=30s&kiosk=true"
