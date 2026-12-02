@@ -141,21 +141,21 @@
       ]
     },
     "VOC-SOR-TELA04-09": {
-      "enabled": false,
-      "role": "mini-desktop-pending",
+      "enabled": true,
+      "role": "mini-desktop-active",
       "host_env": "MINI_PC_COL4_HOST",
       "ssh_user_env": "MINI_PC_SSH_USER",
       "ssh_pass_env": "MINI_PC_SSH_PASSWORD",
       "run_user": "vegaadm",
       "xrandr_layout": [
-        { "output": "HDMI-1", "mode": "1920x1080", "pos": [0, 0], "primary": true },
-        { "output": "HDMI-2", "mode": "1920x1080", "pos": [0, 1080], "primary": false }
+        { "output": "HDMI-2", "mode": "1920x1080", "pos": [0, 0], "primary": true },
+        { "output": "HDMI-1", "mode": "1920x1080", "pos": [0, 1080], "primary": false }
       ],
       "screens": [
         {
           "screen_id": "04",
-          "name": "Tela 4 — NextStream Network (Topo Col. 4)",
-          "output": "HDMI-1",
+          "name": "Tela 4 — NextStream (Topo Col. 4)",
+          "output": "HDMI-2",
           "pos": [0, 0],
           "size": [1920, 1080],
           "cdp_port": 9222,
@@ -172,8 +172,8 @@
         },
         {
           "screen_id": "09",
-          "name": "Tela 9 — MD Adv / Logpay / OM30 (Base Col. 4)",
-          "output": "HDMI-2",
+          "name": "Tela 9 — MD Adv / Logpay / OM30 / Hagrafoods (Base Col. 4)",
+          "output": "HDMI-1",
           "pos": [0, 1080],
           "size": [1920, 1080],
           "cdp_port": 9223,
