@@ -277,12 +277,14 @@ CSS_STYLES = r"""
 }
 .nocw-col-foot {
   margin-top: auto;
-  padding: 7px 10px; border-radius: 9px;
+  padding: 6px 8px; border-radius: 9px;
   background: #070d1b; border: 1px solid rgba(148,163,184,0.16);
-  display: flex; justify-content: space-between; align-items: center; gap: 6px;
-  font-family: 'Consolas', monospace; font-size: 11px; color: #94a3b8;
+  display: flex; justify-content: space-between; align-items: center; gap: 4px;
+  font-family: 'Consolas', monospace; font-size: 10px; color: #94a3b8;
+  overflow: hidden;
 }
-.nocw-col-foot strong { color: #f8fafc; font-size: 11.5px; }
+.nocw-col-foot strong { color: #f8fafc; font-size: 10.5px; white-space: nowrap; }
+.nocw-col-foot span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Interactive Editor Panel (Bottom Drawer inside Dashboard — Zero clipping!) */
 .nocw-editor {
@@ -293,6 +295,7 @@ CSS_STYLES = r"""
   padding: 16px 18px;
   box-shadow: 0 12px 32px rgba(0,0,0,0.45);
   display: none;
+  overflow: hidden;
 }
 .nocw-editor.open { display: block; }
 .nocw-ed-head {
@@ -304,16 +307,17 @@ CSS_STYLES = r"""
 .nocw-ed-sub { font-size: 12px; color: #94a3b8; margin-top: 2px; font-family: 'Consolas', monospace; }
 .nocw-ed-grid {
   display: grid;
-  grid-template-columns: 390px 1fr;
-  gap: 18px;
+  grid-template-columns: minmax(290px, 340px) minmax(0, 1fr);
+  gap: 16px;
 }
+.nocw-ed-grid > * { min-width: 0; }
 @media (max-width: 1100px) {
-  .nocw-ed-grid { grid-template-columns: 1fr; }
+  .nocw-ed-grid { grid-template-columns: minmax(0, 1fr); }
 }
 .nocw-preview-box {
   background: #060b16; border: 1px solid rgba(148,163,184,0.22);
   border-radius: 11px; padding: 10px;
-  display: flex; flex-direction: column; gap: 10px;
+  display: flex; flex-direction: column; gap: 10px; min-width: 0;
 }
 .nocw-preview-img {
   width: 100%; aspect-ratio: 16 / 9; border-radius: 7px;
@@ -326,10 +330,10 @@ CSS_STYLES = r"""
   padding-top: 8px; border-top: 1px solid rgba(148,163,184,0.14);
 }
 
-.nocw-list-box { display: flex; flex-direction: column; gap: 10px; }
-.nocw-url-list { display: flex; flex-direction: column; gap: 7px; max-height: 280px; overflow-y: auto; padding-right: 4px; }
+.nocw-list-box { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.nocw-url-list { display: flex; flex-direction: column; gap: 7px; max-height: 280px; overflow-y: auto; padding-right: 4px; min-width: 0; }
 .nocw-url-row {
-  display: flex; align-items: center; gap: 8px;
+  display: flex; align-items: center; gap: 8px; min-width: 0;
   padding: 8px 10px; border-radius: 9px;
   background: #132038; border: 1px solid rgba(148,163,184,0.2);
 }
@@ -339,16 +343,17 @@ CSS_STYLES = r"""
   background: rgba(56,189,248,0.18); color: #7dd3fc;
   font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
-.nocw-url-info { flex: 1; min-width: 0; }
+.nocw-url-info { flex: 1; min-width: 0; overflow: hidden; }
 .nocw-url-label { font-size: 12.5px; font-weight: 700; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nocw-url-raw { font-family: 'Consolas', monospace; font-size: 10.5px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .nocw-add-panel {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
-  padding: 11px; border-radius: 10px;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px;
+  padding: 11px; border-radius: 10px; min-width: 0;
   background: rgba(7,13,27,0.8); border: 1px solid rgba(148,163,184,0.18);
 }
-@media (max-width: 900px) { .nocw-add-panel { grid-template-columns: 1fr; } }
+.nocw-add-panel > * { min-width: 0; }
+@media (max-width: 900px) { .nocw-add-panel { grid-template-columns: minmax(0, 1fr); } }
 .nocw-field-lbl { font-size: 11px; font-weight: 700; color: #94a3b8; margin-bottom: 5px; display: block; text-transform: uppercase; letter-spacing: 0.4px; }
 .nocw-input {
   width: 100%; height: 32px !important; padding: 4px 10px;
@@ -1137,7 +1142,7 @@ def build_dashboard_json(env, uid="alw8fm9", title="VOC - Sorocaba", folder_uid=
                 "datasource": {"type": "datasource", "uid": "-- Mixed --"},
                 "title": "",
                 "transparent": True,
-                "gridPos": {"h": 34, "w": 24, "x": 0, "y": 0},
+                "gridPos": {"h": 44, "w": 24, "x": 0, "y": 0},
                 "targets": [],
                 "options": {
                     "content": clean_html,
