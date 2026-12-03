@@ -319,9 +319,13 @@ CSS_STYLES = r"""
   column-gap: 12px;
   row-gap: 10px;
 }
+/* Mantem exatamente a mesma largura de coluna de Sorocaba, centralizando as 3 colunas de Barueri (cols 2, 3 e 4) */
 .nocw-cols.cols-3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
+.nocw-cols.cols-3 > .nocw-col:nth-child(1) { grid-column: 2; }
+.nocw-cols.cols-3 > .nocw-col:nth-child(2) { grid-column: 3; }
+.nocw-cols.cols-3 > .nocw-col:nth-child(3) { grid-column: 4; }
 .nocw-col {
   background: rgba(15,23,42,0.72);
   border: 1px solid rgba(148,163,184,0.16);
@@ -334,7 +338,8 @@ CSS_STYLES = r"""
   min-width: 0;
 }
 @media (max-width: 1280px) {
-  .nocw-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; row-gap: 12px; }
+  .nocw-cols, .nocw-cols.cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; row-gap: 12px; }
+  .nocw-cols.cols-3 > .nocw-col { grid-column: auto !important; }
   .nocw-col { grid-row: auto; display: flex; flex-direction: column; gap: 10px; }
 }
 .nocw-col.center {
@@ -1332,7 +1337,7 @@ def build_dashboard_json(env, uid="alw8fm9", title="VOC - Sorocaba", folder_uid=
                 "datasource": {"type": "datasource", "uid": "-- Mixed --"},
                 "title": "",
                 "transparent": True,
-                "gridPos": {"h": 76, "w": 24, "x": 0, "y": 0},
+                "gridPos": {"h": 68, "w": 24, "x": 0, "y": 0},
                 "targets": [],
                 "options": {
                     "content": clean_html,
