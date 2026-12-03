@@ -200,12 +200,20 @@ class RpiController(object):
                 )
                 with open(path, "w", encoding="utf-8") as fh:
                     fh.write(new_txt)
-                # Reinicia Chromium com nova URL
-                subprocess.run(["pkill", "-f", "chromium"], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                # Reinicia Chromium com nova URL (limpando Singleton* para evitar trava pos-hostname/queda)
+                subprocess.run(["pkill", "-x", "chromium-browser"], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
                 time.sleep(1.5)
+                for fn in ("SingletonLock", "SingletonCookie", "SingletonSocket"):
+                    try:
+                        os.unlink(os.path.join("/home/pi/.config/chromium", fn))
+                    except OSError:
+                        pass
                 devnull = open(os.devnull, "wb")
                 subprocess.Popen(
-                    ["chromium-browser", "--start-maximized", "--kiosk", url],
+                    [
+                        "chromium-browser", "--start-maximized", "--kiosk",
+                        "--noerrdialogs", "--disable-infobars", "--disable-session-crashed-bubble", url,
+                    ],
                     env=self.x_env,
                     stdout=devnull,
                     stderr=devnull,
@@ -234,7 +242,7 @@ class RpiController(object):
                     return True, "F5 enviado para Tela 03"
             if act == "restart_browser":
                 if self.mode == "tela08_cdp":
-                    subprocess.run(["pkill", "-f", "chromium"], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                    subprocess.run(["pkill", "-x", "chromium"], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
                     time.sleep(1.5)
                     subprocess.Popen(["/bin/bash", "/home/pi/kiosk.sh"], env=self.x_env, start_new_session=True)
                     self._shot_ts = 0.0
