@@ -156,4 +156,5 @@ cat /tmp/noc-v2-status.json
 - [x] **`VOC-SOR-TELA02-07` (Telas 2 e 7):** Backup V1 completo + V2 + API `:8765` implantados e validados.
 - [x] **`VOC-SOR-TELA04-09` (Telas 4 e 9):** Backup V1 completo + V2 + API `:8765` implantados e validados com teste de reboot.
 - [x] **`VOC-SOR-TELA05-10` (Telas 5 e 10):** Backup V1 completo + V2 + API `:8765` implantados e validados com teste de reboot (corrigido bug de vírgula em Rotagyn/BAMEX SP e RAM reduzida de 4,7 GB para ~1 GB).
-- [x] **`VOC-SOR-TELA03` (Tela 3) & `VOC-SOR-TELA08` (Tela 8):** API companion (`noc-rpi-api.service` na porta `:8765`) implantada e validada para preview ao vivo e controle remoto pelo Grafana (migração total do kiosk dos RPis para V2 continua opcional).
+- [x] **`VOC-SOR-TELA03` (Tela 3) & `VOC-SOR-TELA08` (Tela 8):** API companion (`noc-rpi-api.service` na porta `:8765`) implantada e validada para preview ao vivo e controle remoto pelo Grafana.
+- [x] **`BARUERI-NOC01` a `BARUERI-NOC06` (6 TVs — NOC Barueri, Grade 2×3):** 6/6 Raspberry Pis 3B migrados para V2 (`noc-kiosk-v2.service` + backup V1/`rollback_v1.sh` + login determinístico Grafana/Zabbix via CDP + teste de cold reboot validado) e integrados ao painel interativo unificado (Sorocaba + Barueri) no Grafana.

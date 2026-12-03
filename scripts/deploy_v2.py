@@ -115,16 +115,36 @@ def deploy_host(hostname, wall_cfg, env, screenshot_dir=None):
             ),
         )
         if "BACKUP_OK" not in out:
-            print("  [!] Backup V1 nao encontrado; criando backup automatico antes do deploy...")
+            print("  [!] Backup V1 nao encontrado; criando backup automatico + rollback_v1.sh...")
             bk_cmd = """
 set -e
 BDIR="{home}/backup_v1_rollback"
-mkdir -p "$BDIR/autostart" "$BDIR/scripts"
+{sudo}mkdir -p "$BDIR/autostart" "$BDIR/scripts"
 cp -a {home}/grafana.py "$BDIR/scripts/" 2>/dev/null || true
 cp -a {home}/posiciona_janelas* "$BDIR/scripts/" 2>/dev/null || true
+cp -a {home}/logon.sh {home}/optimize_kiosk.sh {home}/rollback_kiosk.sh "$BDIR/scripts/" 2>/dev/null || true
 cp -a {home}/.config/autostart/* "$BDIR/autostart/" 2>/dev/null || true
-chown -R {u}:{u} "$BDIR"
-""".format(home=run_home, u=run_user)
+if [ -f /etc/xdg/lxsession/LXDE-pi/autostart ]; then
+  {sudo}cp -a /etc/xdg/lxsession/LXDE-pi/autostart "$BDIR/autostart/lxde_autostart"
+fi
+cat << 'RBEOT' | {sudo}tee "$BDIR/rollback_v1.sh" >/dev/null
+#!/bin/bash
+set -e
+sudo systemctl stop noc-kiosk-v2.service 2>/dev/null || true
+sudo systemctl disable noc-kiosk-v2.service 2>/dev/null || true
+pkill -u {u} -f "noc_kiosk_v2.py" 2>/dev/null || true
+pkill -u {u} -f "chromium" 2>/dev/null || true
+if [ -f "{home}/.config/autostart/Sobe telas.desktop" ]; then
+  sudo sed -i 's/^Hidden=true/Hidden=false/' "{home}/.config/autostart/Sobe telas.desktop"
+fi
+if [ -f "{home}/backup_v1_rollback/autostart/lxde_autostart" ]; then
+  sudo cp -a "{home}/backup_v1_rollback/autostart/lxde_autostart" /etc/xdg/lxsession/LXDE-pi/autostart
+fi
+echo "ROLLBACK_V1_CONCLUIDO — reinicie o equipamento para subir a V1."
+RBEOT
+{sudo}chmod +x "$BDIR/rollback_v1.sh"
+{sudo}chown -R {u}:{u} "$BDIR"
+""".format(sudo=sudo_prefix, home=run_home, u=run_user)
             run_ssh(client, bk_cmd)
 
         # 2. Prepara diretorios
@@ -204,7 +224,7 @@ chown -R {u}:{u} "$BDIR"
             sftp.close()
 
         # 6. Ajusta permissoes, desativa autostart V1 (backup preservado), encerra V1 e sobe V2
-        activate_cmd = """
+        activate_cmd = """#!/bin/bash
 set -e
 {sudo}chown -R {u}:{u} {app}
 {sudo}chmod 600 {app}/secrets.env
@@ -221,14 +241,18 @@ if [ -n "$XAUTH_LIVE" ]; then
   fi
 fi
 
-# Desabilita autostart V1 no XFCE (arquivo original intacto em backup_v1_rollback)
+# Desabilita autostart V1 no XFCE e LXDE-pi (arquivo original intacto em backup_v1_rollback)
 if [ -f "{home}/.config/autostart/Sobe telas.desktop" ]; then
   {sudo}sed -i 's/^Hidden=false/Hidden=true/' "{home}/.config/autostart/Sobe telas.desktop"
 fi
+if [ -f /etc/xdg/lxsession/LXDE-pi/autostart ]; then
+  {sudo}sed -i 's|^@bash /home/pi/logon.sh|#@bash /home/pi/logon.sh # disabled-by-v2|' /etc/xdg/lxsession/LXDE-pi/autostart
+fi
 
-# Para servico V2 anterior (se existir) e processos legados V1 (Chromium antigo + Edge)
+# Para servico V2 anterior (se existir) e processos legados V1 (rodando via script em /tmp evita self-kill)
 {sudo}systemctl stop noc-kiosk-v2.service 2>/dev/null || true
 pkill -u {u} -f "grafana.py" 2>/dev/null || true
+pkill -u {u} -f "/home/pi/logon.sh" 2>/dev/null || true
 pkill -u {u} -f "microsoft-edge" 2>/dev/null || true
 pkill -u {u} -f "msedge" 2>/dev/null || true
 pkill -u {u} -f "chromium-browser" 2>/dev/null || true
@@ -247,7 +271,13 @@ fi
 echo "SERVICE_STARTED"
 """.format(sudo=sudo_prefix, u=run_user, app=app_dir, home=run_home)
 
-        rc, out, err = run_ssh(client, activate_cmd, timeout=30)
+        sftp2 = client.open_sftp()
+        try:
+            sftp_put_lf(sftp2, activate_cmd, "/tmp/noc_v2_activate.sh", 0o755)
+        finally:
+            sftp2.close()
+
+        rc, out, err = run_ssh(client, "bash /tmp/noc_v2_activate.sh && rm -f /tmp/noc_v2_activate.sh", timeout=30)
         print("  Ativacao systemd (rc={}): {}".format(rc, out))
         if rc != 0:
             print("  STDERR:", err)

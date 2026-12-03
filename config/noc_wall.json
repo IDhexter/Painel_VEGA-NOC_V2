@@ -234,6 +234,153 @@
           ]
         }
       ]
+    },
+    "BARUERI-NOC01": {
+      "enabled": true,
+      "site": "barueri",
+      "role": "raspberry-pi-barueri",
+      "host_env": "BARUERI_NOC1_HOST",
+      "ssh_user_env": "RPI_SSH_USER",
+      "ssh_pass_env": "RPI_SSH_PASSWORD",
+      "run_user": "pi",
+      "screens": [
+        {
+          "screen_id": "b01",
+          "name": "Barueri TV 01 — Zabbix Alertas (Topo Esq.)",
+          "output": "HDMI-1",
+          "pos": [0, 0],
+          "size": [1920, 1080],
+          "cdp_port": 9222,
+          "rotate_seconds": 0,
+          "gpu_acceleration": true,
+          "urls": [
+            "${ZABBIX_BASE_URL}/zabbix.php?action=dashboard.view&kiosk=1"
+          ]
+        }
+      ]
+    },
+    "BARUERI-NOC02": {
+      "enabled": true,
+      "site": "barueri",
+      "role": "raspberry-pi-barueri",
+      "host_env": "BARUERI_NOC2_HOST",
+      "ssh_user_env": "RPI_SSH_USER",
+      "ssh_pass_env": "RPI_SSH_PASSWORD",
+      "run_user": "pi",
+      "screens": [
+        {
+          "screen_id": "b02",
+          "name": "Barueri TV 02 — NextStream LatAm NOC (Topo Centro)",
+          "output": "HDMI-1",
+          "pos": [0, 0],
+          "size": [1920, 1080],
+          "cdp_port": 9222,
+          "rotate_seconds": 0,
+          "gpu_acceleration": true,
+          "urls": [
+            "${GRAFANA_BASE_URL}/d/nxs-noc-v2/nextstream-latam-noc-tv-wallboard?orgId=1&from=now-6h&to=now&timezone=America%2FSao_Paulo&kiosk"
+          ]
+        }
+      ]
+    },
+    "BARUERI-NOC03": {
+      "enabled": true,
+      "site": "barueri",
+      "role": "raspberry-pi-barueri",
+      "host_env": "BARUERI_NOC3_HOST",
+      "ssh_user_env": "RPI_SSH_USER",
+      "ssh_pass_env": "RPI_SSH_PASSWORD",
+      "run_user": "pi",
+      "screens": [
+        {
+          "screen_id": "b03",
+          "name": "Barueri TV 03 — Firewall Vega (Topo Dir.)",
+          "output": "HDMI-1",
+          "pos": [0, 0],
+          "size": [1920, 1080],
+          "cdp_port": 9222,
+          "rotate_seconds": 0,
+          "gpu_acceleration": true,
+          "urls": [
+            "${GRAFANA_BASE_URL}/d/aeh8aqjuj5qf4a/firewall-vega?orgId=1&from=now-6h&to=now&timezone=browser&refresh=1m&kiosk"
+          ]
+        }
+      ]
+    },
+    "BARUERI-NOC04": {
+      "enabled": true,
+      "site": "barueri",
+      "role": "raspberry-pi-barueri",
+      "host_env": "BARUERI_NOC4_HOST",
+      "ssh_user_env": "RPI_SSH_USER",
+      "ssh_pass_env": "RPI_SSH_PASSWORD",
+      "run_user": "pi",
+      "screens": [
+        {
+          "screen_id": "b04",
+          "name": "Barueri TV 04 — SGS Links Status (Base Esq.)",
+          "output": "HDMI-1",
+          "pos": [0, 0],
+          "size": [1920, 1080],
+          "cdp_port": 9222,
+          "rotate_seconds": 0,
+          "gpu_acceleration": true,
+          "urls": [
+            "${GRAFANA_BASE_URL}/d/RSrT5iV4k/sgs-links-status?orgId=1&from=now-15m&to=now&refresh=1m&kiosk"
+          ]
+        }
+      ]
+    },
+    "BARUERI-NOC05": {
+      "enabled": true,
+      "site": "barueri",
+      "role": "raspberry-pi-barueri",
+      "host_env": "BARUERI_NOC5_HOST",
+      "ssh_user_env": "RPI_SSH_USER",
+      "ssh_pass_env": "RPI_SSH_PASSWORD",
+      "run_user": "pi",
+      "screens": [
+        {
+          "screen_id": "b05",
+          "name": "Barueri TV 05 — Next EQX Servidores (Base Centro)",
+          "output": "HDMI-1",
+          "pos": [0, 0],
+          "size": [1920, 1080],
+          "cdp_port": 9222,
+          "rotate_seconds": 0,
+          "gpu_acceleration": true,
+          "urls": [
+            "${GRAFANA_BASE_URL}/d/ceww0o9h66fwgc/next-eqx-servidores?orgId=1&from=now-6h&to=now&timezone=browser&refresh=1m&kiosk"
+          ]
+        }
+      ]
+    },
+    "BARUERI-NOC06": {
+      "enabled": true,
+      "site": "barueri",
+      "role": "raspberry-pi-barueri",
+      "host_env": "BARUERI_NOC6_HOST",
+      "ssh_user_env": "RPI_SSH_USER",
+      "ssh_pass_env": "RPI_SSH_PASSWORD",
+      "run_user": "pi",
+      "screens": [
+        {
+          "screen_id": "b06",
+          "name": "Barueri TV 06 — Carrossel NextStream (Base Dir.)",
+          "output": "HDMI-1",
+          "pos": [0, 0],
+          "size": [1920, 1080],
+          "cdp_port": 9222,
+          "rotate_seconds": 60,
+          "gpu_acceleration": true,
+          "urls": [
+            "${GRAFANA_BASE_URL}/d/aen64ra28mqkgc/nextstream-network?orgId=1&refresh=30s&from=now-5m&to=now&kiosk",
+            "${GRAFANA_BASE_URL}/d/ceuz7mfoa45q8f/nextstream-network-pr?orgId=1&refresh=30s&from=now-5m&to=now&kiosk",
+            "${GRAFANA_BASE_URL}/d/ceww0o9h66fwgc/next-eqx-servidores?orgId=1&refresh=30s&from=now-5m&to=now&kiosk",
+            "${GRAFANA_BASE_URL}/d/eeznakhcrin0gc4/nextstream-network-switchs-cftv-old?orgId=1&refresh=30s&from=now-5m&to=now&kiosk"
+          ]
+        }
+      ]
     }
   }
 }

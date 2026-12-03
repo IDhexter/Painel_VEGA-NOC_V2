@@ -47,8 +47,8 @@ def resolve_env_path(cli_env):
     raise FileNotFoundError("Arquivo .env nao encontrado.")
 
 
-def build_hosts_catalog(env):
-    return [
+def build_sites_catalog(env):
+    sorocaba_cols = [
         {
             "key": "col1",
             "hostname": "VOC-SOR-TELA01-06",
@@ -69,16 +69,18 @@ def build_hosts_catalog(env):
         },
         {
             "key": "col3",
-            "hostname": "TELA03 & TELA08",
+            "hostname": "Raspberry Pis",
             "ip": env["RPI_TELA03_HOST"],
             "apiPort": 8765,
             "kind": "rpi-pair",
+            "centerAccent": True,
             "topScreen": {
                 "id": "03",
                 "label": "TV 03",
                 "pos": "Topo · Centro (Fixa)",
                 "ip": env["RPI_TELA03_HOST"],
                 "hostname": "VOC-SOR-TELA03",
+                "shortTag": "T03",
                 "accent": "amber",
             },
             "botScreen": {
@@ -87,6 +89,7 @@ def build_hosts_catalog(env):
                 "pos": "Base · Centro (Fixa)",
                 "ip": env["RPI_TELA08_HOST"],
                 "hostname": "VOC-SOR-TELA08",
+                "shortTag": "T08",
                 "accent": "teal",
             },
         },
@@ -107,6 +110,99 @@ def build_hosts_catalog(env):
             "kind": "mini-pc",
             "topScreen": {"id": "05", "label": "TV 05", "pos": "Topo · Coluna 5"},
             "botScreen": {"id": "10", "label": "TV 10", "pos": "Base · Coluna 5"},
+        },
+    ]
+
+    barueri_cols = [
+        {
+            "key": "b_col1",
+            "hostname": "Coluna 1 (RPis)",
+            "ip": env["BARUERI_NOC1_HOST"],
+            "apiPort": 8765,
+            "kind": "rpi-pair",
+            "topScreen": {
+                "id": "b01",
+                "label": "TV 01",
+                "pos": "Topo · Esquerda",
+                "ip": env["BARUERI_NOC1_HOST"],
+                "hostname": "vegawallBarueri-Noc1",
+                "shortTag": "Noc1",
+                "accent": "amber",
+            },
+            "botScreen": {
+                "id": "b04",
+                "label": "TV 04",
+                "pos": "Base · Esquerda",
+                "ip": env["BARUERI_NOC4_HOST"],
+                "hostname": "vegawallBarueri-Noc4",
+                "shortTag": "Noc4",
+            },
+        },
+        {
+            "key": "b_col2",
+            "hostname": "Coluna 2 (RPis)",
+            "ip": env["BARUERI_NOC2_HOST"],
+            "apiPort": 8765,
+            "kind": "rpi-pair",
+            "topScreen": {
+                "id": "b02",
+                "label": "TV 02",
+                "pos": "Topo · Centro",
+                "ip": env["BARUERI_NOC2_HOST"],
+                "hostname": "vegawallBarueri-Noc2",
+                "shortTag": "Noc2",
+                "accent": "teal",
+            },
+            "botScreen": {
+                "id": "b05",
+                "label": "TV 05",
+                "pos": "Base · Centro",
+                "ip": env["BARUERI_NOC5_HOST"],
+                "hostname": "vegawallBarueri-Noc5",
+                "shortTag": "Noc5",
+            },
+        },
+        {
+            "key": "b_col3",
+            "hostname": "Coluna 3 (RPis)",
+            "ip": env["BARUERI_NOC3_HOST"],
+            "apiPort": 8765,
+            "kind": "rpi-pair",
+            "topScreen": {
+                "id": "b03",
+                "label": "TV 03",
+                "pos": "Topo · Direita",
+                "ip": env["BARUERI_NOC3_HOST"],
+                "hostname": "vegawallBarueri-Noc3",
+                "shortTag": "Noc3",
+            },
+            "botScreen": {
+                "id": "b06",
+                "label": "TV 06",
+                "pos": "Base · Direita",
+                "ip": env["BARUERI_NOC6_HOST"],
+                "hostname": "vegawallBarueri-Noc6",
+                "shortTag": "Noc6",
+            },
+        },
+    ]
+
+    return [
+        {
+            "id": "sorocaba",
+            "title": "NOC — SOROCABA",
+            "meta": "10 TVs · 4 Mini-PCs + 2 Raspberry Pis (Grade 2×5)",
+            "gridCols": 5,
+            "accent": "sky",
+            "columns": sorocaba_cols,
+        },
+        {
+            "id": "barueri",
+            "title": "NOC — BARUERI",
+            "meta": "6 TVs · 6 Raspberry Pis dedicados (Grade 2×3)",
+            "gridCols": 3,
+            "accent": "emerald",
+            "columns": barueri_cols,
         },
     ]
 
@@ -170,12 +266,61 @@ CSS_STYLES = r"""
 .nocw-btn.unlocked { background: rgba(16,185,129,0.16); border-color: rgba(16,185,129,0.5); color: #6ee7b7; }
 .nocw-btn.sm { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
 
+.nocw-site-section { margin-top: 18px; }
+.nocw-site-section:first-of-type { margin-top: 4px; }
+.nocw-site-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 14px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, rgba(14,165,233,0.16), rgba(15,23,42,0.85) 55%);
+  border: 1px solid rgba(56,189,248,0.32);
+  border-left: 4px solid #38bdf8;
+}
+.nocw-site-bar.emerald {
+  background: linear-gradient(90deg, rgba(16,185,129,0.16), rgba(15,23,42,0.85) 55%);
+  border-color: rgba(52,211,153,0.34);
+  border-left-color: #10b981;
+}
+.nocw-site-left { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.nocw-site-title {
+  font-size: 14.5px;
+  font-weight: 900;
+  color: #f8fafc;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+.nocw-site-meta {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #94a3b8;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(15,23,42,0.75);
+  border: 1px solid rgba(148,163,184,0.2);
+}
+.nocw-site-stat {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #cbd5e1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .nocw-cols {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   grid-template-rows: auto auto auto;
   column-gap: 12px;
   row-gap: 10px;
+}
+.nocw-cols.cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .nocw-col {
   background: rgba(15,23,42,0.72);
@@ -416,7 +561,7 @@ HTML_CONTENT = """
     <div class="nocw-brand">
       <div class="nocw-logo">NOC</div>
       <div>
-        <div class="nocw-title">VIDEO WALL VEGA SOROCABA — CONTROLE INTERATIVO (10 TVs)</div>
+        <div class="nocw-title">VIDEO WALL VEGA — CONTROLE INTERATIVO (SOROCABA + BARUERI)</div>
         <div class="nocw-sub">Clique em qualquer TV para visualizar, pausar, avançar ou alterar os dashboards em tempo real</div>
       </div>
     </div>
@@ -428,7 +573,7 @@ HTML_CONTENT = """
     </div>
   </div>
 
-  <div class="nocw-cols" id="nocwGrid"></div>
+  <div id="nocwSites"></div>
 
   <div class="nocw-editor" id="nocwEditor">
     <div class="nocw-ed-head">
@@ -503,8 +648,8 @@ HTML_CONTENT = """
 """
 
 
-def build_after_render_js(columns_catalog, grafana_base_url):
-    catalog_json = json.dumps(columns_catalog, ensure_ascii=False)
+def build_after_render_js(sites_catalog, grafana_base_url):
+    catalog_json = json.dumps(sites_catalog, ensure_ascii=False)
     grafana_json = json.dumps(grafana_base_url)
 
     return r"""
@@ -513,7 +658,7 @@ return (() => {
   if (!root || root.dataset.nocwInit === "1") return;
   root.dataset.nocwInit = "1";
 
-  const COLUMNS = __CATALOG_JSON__;
+  const SITES = __CATALOG_JSON__;
   const GRAFANA_BASE = __GRAFANA_BASE__;
   const PIN_STORAGE_KEY = "vega_noc_v2_operator_pin";
 
@@ -654,9 +799,9 @@ return (() => {
   }
 
   function renderGrid() {
-    const grid = $("nocwGrid");
-    if (!grid) return;
-    grid.innerHTML = "";
+    const sitesWrap = $("nocwSites");
+    if (!sitesWrap) return;
+    sitesWrap.innerHTML = "";
 
     let onlineHosts = 0;
     let totalHosts = 0;
@@ -664,9 +809,11 @@ return (() => {
     let ramCount = 0;
 
     const uniqueIps = new Set();
-    COLUMNS.forEach((c) => {
-      uniqueIps.add(c.topScreen.ip || c.ip);
-      uniqueIps.add(c.botScreen.ip || c.ip);
+    SITES.forEach((site) => {
+      site.columns.forEach((c) => {
+        uniqueIps.add(c.topScreen.ip || c.ip);
+        uniqueIps.add(c.botScreen.ip || c.ip);
+      });
     });
     uniqueIps.forEach((ip) => {
       totalHosts++;
@@ -683,108 +830,142 @@ return (() => {
       "Hosts Online: " + onlineHosts + "/" + totalHosts;
     $("nocwKpiRam").textContent = "RAM Média: " + (ramCount ? Math.round(ramSum / ramCount) + " MB" : "--");
 
-    COLUMNS.forEach((col) => {
-      const colEl = document.createElement("div");
-      colEl.className = "nocw-col" + (col.kind === "rpi-pair" ? " center" : "");
+    SITES.forEach((site) => {
+      const sec = document.createElement("div");
+      sec.className = "nocw-site-section";
 
-      ["top", "bot"].forEach((slot) => {
-        const meta = getScreenMeta(col, slot);
-        const live = findLiveScreen(meta.ip, meta.screenId);
-        const isSel = state.selected && state.selected.ip === meta.ip && state.selected.screenId === meta.screenId;
+      // Per-site online count
+      const siteIps = new Set();
+      site.columns.forEach((c) => {
+        siteIps.add(c.topScreen.ip || c.ip);
+        siteIps.add(c.botScreen.ip || c.ip);
+      });
+      let sOn = 0;
+      siteIps.forEach((ip) => { if (state.hosts[ip] && state.hosts[ip].ok) sOn++; });
 
-        const tv = document.createElement("div");
-        tv.className = "nocw-tv" + (isSel ? " selected" : "");
-        tv.addEventListener("click", () => selectScreen(meta));
+      const bar = document.createElement("div");
+      bar.className = "nocw-site-bar" + (site.accent === "emerald" ? " emerald" : "");
+      bar.innerHTML =
+        '<div class="nocw-site-left">' +
+          '<span class="nocw-site-title">' + site.title + '</span>' +
+          '<span class="nocw-site-meta">' + site.meta + '</span>' +
+        '</div>' +
+        '<span class="nocw-site-stat"><span class="nocw-dot ' +
+          (sOn === siteIps.size ? "on" : sOn > 0 ? "warn" : "off") +
+        '"></span>Online: ' + sOn + "/" + siteIps.size + '</span>';
+      sec.appendChild(bar);
 
-        const bezel = document.createElement("div");
-        bezel.className = "nocw-bezel";
+      const grid = document.createElement("div");
+      grid.className = "nocw-cols" + (site.gridCols === 3 ? " cols-3" : "");
 
-        const badge = document.createElement("span");
-        badge.className = "nocw-tv-badge" + (meta.accent ? " " + meta.accent : "");
-        badge.textContent = meta.label;
-        bezel.appendChild(badge);
+      site.columns.forEach((col) => {
+        const colEl = document.createElement("div");
+        colEl.className = "nocw-col" + (col.centerAccent ? " center" : "");
 
-        const stBadge = document.createElement("span");
-        if (!live) {
-          stBadge.className = "nocw-tv-state offline";
-          stBadge.innerHTML = '<span class="nocw-dot off"></span>Offline';
-        } else if (live.paused) {
-          stBadge.className = "nocw-tv-state paused";
-          stBadge.textContent = "⏸ PAUSADO";
-        } else if (live.url_total <= 1 || live.rotate_seconds === 0) {
-          stBadge.className = "nocw-tv-state";
-          stBadge.innerHTML = '<span class="nocw-dot on"></span>★ FIXA';
-        } else {
-          stBadge.className = "nocw-tv-state";
-          stBadge.innerHTML =
-            '<span class="nocw-dot on"></span>' +
-            (live.url_index + 1) + "/" + live.url_total + " · " + live.seconds_to_next + "s";
-        }
-        bezel.appendChild(stBadge);
+        ["top", "bot"].forEach((slot) => {
+          const meta = getScreenMeta(col, slot);
+          const live = findLiveScreen(meta.ip, meta.screenId);
+          const isSel = state.selected && state.selected.ip === meta.ip && state.selected.screenId === meta.screenId;
 
-        if (live) {
-          const img = document.createElement("img");
-          img.src = "http://" + meta.ip + ":" + meta.port + "/api/screenshot/" + meta.screenId + "?t=" + state.shotNonce;
-          img.alt = meta.label;
-          img.onerror = () => {
-            img.style.display = "none";
-          };
-          bezel.appendChild(img);
-        } else {
-          const ph = document.createElement("div");
-          ph.className = "nocw-bezel-placeholder";
-          ph.textContent = "Sem resposta em " + meta.ip + ":" + meta.port;
-          bezel.appendChild(ph);
-        }
-        tv.appendChild(bezel);
+          const tv = document.createElement("div");
+          tv.className = "nocw-tv" + (isSel ? " selected" : "");
+          tv.addEventListener("click", () => selectScreen(meta));
 
-        const metaRow = document.createElement("div");
-        metaRow.className = "nocw-tv-meta";
-        metaRow.innerHTML =
-          '<span class="nocw-tv-pos">' + meta.pos + "</span>" +
-          '<span class="nocw-tv-ip">' + meta.ip + "</span>";
-        tv.appendChild(metaRow);
+          const bezel = document.createElement("div");
+          bezel.className = "nocw-bezel";
 
-        const nowEl = document.createElement("div");
-        nowEl.className = "nocw-tv-now";
-        nowEl.textContent = live
-          ? (live.current_title || shortNameFromUrl(live.current_url || live.target_url)).replace(/ - Dashboards - Grafana$/i, "")
-          : "Aguardando telemetria...";
-        tv.appendChild(nowEl);
+          const badge = document.createElement("span");
+          badge.className = "nocw-tv-badge" + (meta.accent ? " " + meta.accent : "");
+          badge.textContent = meta.label;
+          bezel.appendChild(badge);
 
-        const chips = document.createElement("div");
-        chips.className = "nocw-chips";
-        const urls = live && Array.isArray(live.urls) ? live.urls : [];
-        urls.slice(0, 6).forEach((u, idx) => {
-          const ch = document.createElement("span");
-          ch.className = "nocw-chip" + (live && idx === live.url_index ? " active" : "");
-          ch.textContent = shortNameFromUrl(u);
-          ch.title = u;
-          chips.appendChild(ch);
+          const stBadge = document.createElement("span");
+          if (!live) {
+            stBadge.className = "nocw-tv-state offline";
+            stBadge.innerHTML = '<span class="nocw-dot off"></span>Offline';
+          } else if (live.paused) {
+            stBadge.className = "nocw-tv-state paused";
+            stBadge.textContent = "⏸ PAUSADO";
+          } else if (live.url_total <= 1 || live.rotate_seconds === 0) {
+            stBadge.className = "nocw-tv-state";
+            stBadge.innerHTML = '<span class="nocw-dot on"></span>★ FIXA';
+          } else {
+            stBadge.className = "nocw-tv-state";
+            stBadge.innerHTML =
+              '<span class="nocw-dot on"></span>' +
+              (live.url_index + 1) + "/" + live.url_total + " · " + live.seconds_to_next + "s";
+          }
+          bezel.appendChild(stBadge);
+
+          if (live) {
+            const img = document.createElement("img");
+            img.src = "http://" + meta.ip + ":" + meta.port + "/api/screenshot/" + meta.screenId + "?t=" + state.shotNonce;
+            img.alt = meta.label;
+            img.onerror = () => {
+              img.style.display = "none";
+            };
+            bezel.appendChild(img);
+          } else {
+            const ph = document.createElement("div");
+            ph.className = "nocw-bezel-placeholder";
+            ph.textContent = "Sem resposta em " + meta.ip + ":" + meta.port;
+            bezel.appendChild(ph);
+          }
+          tv.appendChild(bezel);
+
+          const metaRow = document.createElement("div");
+          metaRow.className = "nocw-tv-meta";
+          metaRow.innerHTML =
+            '<span class="nocw-tv-pos">' + meta.pos + "</span>" +
+            '<span class="nocw-tv-ip">' + meta.ip + "</span>";
+          tv.appendChild(metaRow);
+
+          const nowEl = document.createElement("div");
+          nowEl.className = "nocw-tv-now";
+          nowEl.textContent = live
+            ? (live.current_title || shortNameFromUrl(live.current_url || live.target_url)).replace(/ - Dashboards - Grafana$/i, "")
+            : "Aguardando telemetria...";
+          tv.appendChild(nowEl);
+
+          const chips = document.createElement("div");
+          chips.className = "nocw-chips";
+          const urls = live && Array.isArray(live.urls) ? live.urls : [];
+          urls.slice(0, 6).forEach((u, idx) => {
+            const ch = document.createElement("span");
+            ch.className = "nocw-chip" + (live && idx === live.url_index ? " active" : "");
+            ch.textContent = shortNameFromUrl(u);
+            ch.title = u;
+            chips.appendChild(ch);
+          });
+          tv.appendChild(chips);
+
+          colEl.appendChild(tv);
         });
-        tv.appendChild(chips);
 
-        colEl.appendChild(tv);
+        // Column footer
+        const foot = document.createElement("div");
+        foot.className = "nocw-col-foot";
+        if (col.kind === "rpi-pair") {
+          const hTop = state.hosts[col.topScreen.ip];
+          const hBot = state.hosts[col.botScreen.ip];
+          const tTag = col.topScreen.shortTag || col.topScreen.label;
+          const bTag = col.botScreen.shortTag || col.botScreen.label;
+          foot.innerHTML =
+            "<strong>" + col.hostname + "</strong>" +
+            "<span>" + tTag + ": " + (hTop && hTop.ok ? hTop.ram_used_mb + "MB" : "off") +
+            " · " + bTag + ": " + (hBot && hBot.ok ? hBot.ram_used_mb + "MB" : "off") + "</span>";
+        } else {
+          const h = state.hosts[col.ip];
+          foot.innerHTML =
+            "<strong>" + col.hostname + "</strong>" +
+            "<span>" + (h && h.ok ? h.ram_used_mb + " MB · L:" + h.load_1m.toFixed(1) : "offline") + "</span>";
+        }
+        colEl.appendChild(foot);
+        grid.appendChild(colEl);
       });
 
-      // Column footer
-      const foot = document.createElement("div");
-      foot.className = "nocw-col-foot";
-      if (col.kind === "rpi-pair") {
-        const h3 = state.hosts[col.topScreen.ip];
-        const h8 = state.hosts[col.botScreen.ip];
-        foot.innerHTML =
-          "<strong>Raspberry Pis</strong>" +
-          "<span>T03: " + (h3 && h3.ok ? h3.ram_used_mb + "MB" : "off") +
-          " · T08: " + (h8 && h8.ok ? h8.ram_used_mb + "MB" : "off") + "</span>";
-      } else {
-        const h = state.hosts[col.ip];
-        foot.innerHTML =
-          "<strong>" + col.hostname + "</strong>" +
-          "<span>" + (h && h.ok ? h.ram_used_mb + " MB · L:" + h.load_1m.toFixed(1) : "offline") + "</span>";
-      }
-      colEl.appendChild(foot);
-      grid.appendChild(colEl);
+      sec.appendChild(grid);
+      sitesWrap.appendChild(sec);
     });
   }
 
@@ -1068,12 +1249,14 @@ return (() => {
   async function pollAll(refreshShots) {
     const targets = [];
     const seen = new Set();
-    COLUMNS.forEach((c) => {
-      [c.topScreen.ip || c.ip, c.botScreen.ip || c.ip].forEach((ip) => {
-        if (!seen.has(ip)) {
-          seen.add(ip);
-          targets.push(pollHost(ip, c.apiPort || 8765));
-        }
+    SITES.forEach((site) => {
+      site.columns.forEach((c) => {
+        [c.topScreen.ip || c.ip, c.botScreen.ip || c.ip].forEach((ip) => {
+          if (!seen.has(ip)) {
+            seen.add(ip);
+            targets.push(pollHost(ip, c.apiPort || 8765));
+          }
+        });
       });
     });
     await Promise.all(targets);
@@ -1095,7 +1278,7 @@ return (() => {
   }
 
   $("nocwBtnRefresh").addEventListener("click", () => {
-    showToast("🔄 Atualizando status e prints das 10 TVs...", "ok");
+    showToast("🔄 Atualizando status e prints das 16 TVs (Sorocaba + Barueri)...", "ok");
     pollAll(true);
   });
 
@@ -1122,16 +1305,16 @@ return (() => {
 
 
 def build_dashboard_json(env, uid="alw8fm9", title="VOC - Sorocaba", folder_uid="dg1idf9h7widcf"):
-    columns = build_hosts_catalog(env)
+    sites = build_sites_catalog(env)
     grafana_base = env["GRAFANA_BASE_URL"].rstrip("/")
     clean_html = "\n".join(line.strip() for line in HTML_CONTENT.splitlines() if line.strip())
-    after_js = build_after_render_js(columns, grafana_base)
+    after_js = build_after_render_js(sites, grafana_base)
 
     dashboard = {
         "annotations": {"list": []},
         "uid": uid,
         "title": title,
-        "tags": ["noc", "vega-sorocaba", "videowall", "interativo"],
+        "tags": ["noc", "vega-sorocaba", "vega-barueri", "videowall", "interativo"],
         "timezone": "browser",
         "schemaVersion": 39,
         "editable": True,
@@ -1149,7 +1332,7 @@ def build_dashboard_json(env, uid="alw8fm9", title="VOC - Sorocaba", folder_uid=
                 "datasource": {"type": "datasource", "uid": "-- Mixed --"},
                 "title": "",
                 "transparent": True,
-                "gridPos": {"h": 44, "w": 24, "x": 0, "y": 0},
+                "gridPos": {"h": 76, "w": 24, "x": 0, "y": 0},
                 "targets": [],
                 "options": {
                     "content": clean_html,

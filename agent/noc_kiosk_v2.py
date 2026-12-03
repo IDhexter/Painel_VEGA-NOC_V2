@@ -93,18 +93,26 @@ def find_chromium_binary():
 
 
 def run_cmd(args, env=None, timeout=15):
-    proc = subprocess.run(
-        args,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        universal_newlines=True,
-        env=env,
-        timeout=timeout,
-    )
-    return proc.returncode, proc.stdout.strip(), proc.stderr.strip()
+    try:
+        proc = subprocess.run(
+            args,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            universal_newlines=True,
+            env=env,
+            timeout=timeout,
+        )
+        return proc.returncode, proc.stdout.strip(), proc.stderr.strip()
+    except FileNotFoundError as exc:
+        return 127, "", str(exc)
 
 
 def clean_crash_flags(profile_dir):
+    for fn in ("SingletonLock", "SingletonCookie", "SingletonSocket"):
+        try:
+            os.unlink(os.path.join(profile_dir, fn))
+        except OSError:
+            pass
     prefs = os.path.join(profile_dir, "Default", "Preferences")
     if not os.path.isfile(prefs):
         return
@@ -188,6 +196,7 @@ class ScreenWorker(object):
 
         cmd = [
             self.chromium_bin,
+            "--start-maximized",
             "--kiosk",
             "--new-window",
             "--user-data-dir={}".format(self.profile_dir),
@@ -200,8 +209,14 @@ class ScreenWorker(object):
             "--no-default-browser-check",
             "--noerrdialogs",
             "--disable-infobars",
+            "--disable-extensions",
             "--disable-session-crashed-bubble",
             "--disable-component-update",
+            "--disable-background-networking",
+            "--disable-sync",
+            "--disable-dev-shm-usage",
+            "--disk-cache-dir=/tmp/noc-v2-cache-{}".format(self.screen_id),
+            "--disk-cache-size=52428800",
             "--check-for-update-interval=31536000",
             "--ignore-certificate-errors",
             "--disable-features=Translate,TranslateUI,CertificateTransparencySafetyCheck",
@@ -237,11 +252,12 @@ class ScreenWorker(object):
         self.last_rotate_ts = time.time()
         self.fail_count = 0
 
-        # Aguarda janela X11 abrir e trava no monitor exato
-        for _ in range(15):
-            time.sleep(1.0)
-            if self.ensure_window_geometry(force=True):
-                break
+        # Aguarda janela X11 abrir e trava no monitor exato (apenas se wmctrl existir)
+        if shutil.which("wmctrl"):
+            for _ in range(15):
+                time.sleep(1.0)
+                if self.ensure_window_geometry(force=True):
+                    break
 
     def _short_url(self, url):
         return url.split("?", 1)[0]
@@ -276,6 +292,8 @@ class ScreenWorker(object):
         return None, None
 
     def ensure_window_geometry(self, force=False):
+        if not shutil.which("wmctrl"):
+            return True
         now = time.time()
         if not force and (now - self.last_geometry_ts) < 30.0:
             return True
@@ -362,11 +380,18 @@ class ScreenWorker(object):
         js_inspect = """(() => {
             const href = window.location.href || "";
             const title = document.title || "";
-            const hasLoginInput = !!document.querySelector("input[name='user'], input[data-testid='data-testid Username input field']");
-            const isLogin = href.includes("/login") || hasLoginInput;
+            const hasGrafanaLogin = !!document.querySelector("input[name='user'], input[data-testid='data-testid Username input field']");
+            const isGrafanaLogin = href.includes("/login") || hasGrafanaLogin;
+            const zbxWarnBtn = document.querySelector("button#login[data-login-url]");
+            const isZabbixWarn = !!zbxWarnBtn;
+            const isZabbixLogin = !!(
+                document.querySelector("input#name, input[name='name']") &&
+                document.querySelector("input#password, input[name='password']") &&
+                document.querySelector("button#enter, button[name='enter']")
+            );
             const bodyText = (document.body && document.body.innerText) ? document.body.innerText.slice(0, 400) : "";
-            const isError = href.startsWith("chrome-error://") || bodyText.includes("ERR_CONNECTION") || bodyText.includes("ERR_NAME_NOT_RESOLVED");
-            return { href, title, isLogin, isError };
+            const isError = href.startsWith("chrome-error://") || bodyText.includes("ERR_CONNECTION") || bodyText.includes("ERR_NAME_NOT_RESOLVED") || bodyText.includes("ERR_INTERNET_DISCONNECTED");
+            return { href, title, isGrafanaLogin, isZabbixWarn, isZabbixLogin, isError };
         })()"""
 
         try:
@@ -381,12 +406,19 @@ class ScreenWorker(object):
         self.current_url = info.get("href", "")
         self.current_title = info.get("title", "")
 
-        # 5. Autenticacao deterministica no Grafana via POST /login
-        if info.get("isLogin"):
+        # 5. Autenticacao deterministica no Grafana ou Zabbix via CDP
+        if info.get("isGrafanaLogin"):
             now = time.time()
             if (now - self.last_login_ts) >= 15.0:
                 self.last_login_ts = now
                 self._do_grafana_login(ws_url)
+            return
+
+        if info.get("isZabbixWarn") or info.get("isZabbixLogin"):
+            now = time.time()
+            if (now - self.last_login_ts) >= 12.0:
+                self.last_login_ts = now
+                self._do_zabbix_login(ws_url, bool(info.get("isZabbixWarn")))
             return
 
         # 6. Recuperacao de pagina de erro ou about:blank
@@ -419,12 +451,16 @@ class ScreenWorker(object):
                 except Exception as exc:
                     self.logger.warning("[Tela %s] Erro ao rotacionar aba: %s", self.screen_id, exc)
         else:
-            # Tela estatica: garante que nao saiu da rota esperada
+            # Tela estatica: garante que nao saiu da rota esperada (incluindo kiosk=1 no Zabbix)
+            # Para URLs Grafana (/d/<uid>/<slug>), compara pelo /d/<uid> para evitar loop quando o titulo/slug e renomeado
             expected_base = self._short_url(self.target_url)
-            if expected_base and expected_base not in self.current_url:
+            m_uid = re.search(r"(/d/[^/?#]+)", expected_base)
+            route_token = m_uid.group(1) if m_uid else expected_base
+            need_kiosk = ("kiosk=1" in self.target_url) and ("kiosk=1" not in self.current_url)
+            if (route_token and route_token not in self.current_url) or need_kiosk:
                 self.logger.info(
-                    "[Tela %s] Rota divergente (%s). Restaurando -> %s",
-                    self.screen_id, self._short_url(self.current_url), expected_base,
+                    "[Tela %s] Rota divergente ou sem kiosk (%s). Restaurando -> %s",
+                    self.screen_id, self.current_url, expected_base,
                 )
                 try:
                     cdp_client.navigate(ws_url, self.target_url)
@@ -545,6 +581,46 @@ class ScreenWorker(object):
             self.logger.info("[Tela %s] Login Grafana via CDP: %s", self.screen_id, res)
         except Exception as exc:
             self.logger.error("[Tela %s] Erro no login CDP: %s", self.screen_id, exc)
+
+    def _do_zabbix_login(self, ws_url, is_warn_page):
+        z_user = self.secrets.get("ZABBIX_USER") or self.secrets.get("GRAFANA_USER", "")
+        z_pass = self.secrets.get("ZABBIX_PASSWORD") or self.secrets.get("GRAFANA_PASSWORD", "")
+        if is_warn_page:
+            js_click = """(() => {
+                const btn = document.querySelector("button#login[data-login-url]");
+                if (btn) { window.location.href = btn.dataset.loginUrl || '/index.php'; return 'redirected'; }
+                window.location.href = '/index.php';
+                return 'fallback_index';
+            })()"""
+            try:
+                res = cdp_client.eval_js(ws_url, js_click, timeout=10)
+                self.logger.info("[Tela %s] Zabbix tela de aviso -> redirecionando login: %s", self.screen_id, res)
+            except Exception as exc:
+                self.logger.error("[Tela %s] Erro redirecionamento Zabbix: %s", self.screen_id, exc)
+            return
+
+        if not z_user or not z_pass:
+            self.logger.error("[Tela %s] Credenciais Zabbix ausentes em secrets.env!", self.screen_id)
+            return
+        js_zbx = """(() => {{
+            const u = document.querySelector("input#name, input[name='name']");
+            const p = document.querySelector("input#password, input[name='password']");
+            const auto = document.querySelector("input#autologin, input[name='autologin']");
+            const btn = document.querySelector("button#enter, button[name='enter']");
+            if (!u || !p || !btn) return {{ ok: false, reason: 'missing_fields' }};
+            u.value = {user};
+            p.value = {pwd};
+            if (auto) auto.checked = true;
+            btn.click();
+            return {{ ok: true }};
+        }})()""".format(user=json.dumps(z_user), pwd=json.dumps(z_pass))
+        try:
+            res = cdp_client.eval_js(ws_url, js_zbx, timeout=12)
+            self.login_count += 1
+            self.last_rotate_ts = time.time()
+            self.logger.info("[Tela %s] Login Zabbix via CDP: %s", self.screen_id, res)
+        except Exception as exc:
+            self.logger.error("[Tela %s] Erro login Zabbix CDP: %s", self.screen_id, exc)
 
     def status_dict(self):
         return {
