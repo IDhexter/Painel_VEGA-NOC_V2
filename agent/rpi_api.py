@@ -76,8 +76,14 @@ class RpiController(object):
     def __init__(self, screen_id, name, mode, secrets_path):
         self.screen_id = str(screen_id)
         self.name = name
+        self.badge_label = ""
+        self.pos_label = ""
+        self.notes = ""
+        self.url_labels = {}
         self.mode = mode  # "tela03_logon" ou "tela08_cdp"
         self.secrets = _load_env(secrets_path)
+        self.meta_path = os.path.join(os.path.dirname(os.path.abspath(secrets_path)), "screen_meta.json")
+        self._load_meta()
         self.started_at = time.time()
         self.lock = threading.RLock()
         self._shot_bytes = None
@@ -85,6 +91,37 @@ class RpiController(object):
         self.x_env = os.environ.copy()
         self.x_env["DISPLAY"] = ":0"
         self.x_env["XAUTHORITY"] = "/home/pi/.Xauthority"
+
+    def _load_meta(self):
+        if not os.path.isfile(self.meta_path):
+            return
+        try:
+            with open(self.meta_path, "r", encoding="utf-8") as fh:
+                data = json.load(fh)
+            if isinstance(data, dict):
+                if data.get("name"):
+                    self.name = str(data["name"]).strip()
+                self.badge_label = str(data.get("badge_label", "") or "").strip()
+                self.pos_label = str(data.get("pos_label", "") or "").strip()
+                self.notes = str(data.get("notes", "") or "").strip()
+                if isinstance(data.get("url_labels"), dict):
+                    self.url_labels = dict(data["url_labels"])
+        except Exception:
+            pass
+
+    def _save_meta(self):
+        payload = {
+            "name": self.name,
+            "badge_label": self.badge_label,
+            "pos_label": self.pos_label,
+            "notes": self.notes,
+            "url_labels": self.url_labels,
+        }
+        tmp = self.meta_path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(payload, fh, indent=2, ensure_ascii=False)
+            fh.write("\n")
+        os.replace(tmp, self.meta_path)
 
     def get_pin(self):
         return self.secrets.get("NOC_API_PIN", "")
@@ -157,6 +194,31 @@ class RpiController(object):
             except Exception:
                 pass
             return self._shot_bytes, "image/jpeg"
+
+    def update_config(self, new_urls, new_name=None, badge_label=None, pos_label=None, notes=None, url_labels=None):
+        with self.lock:
+            if new_name is not None and str(new_name).strip():
+                self.name = str(new_name).strip()
+            if badge_label is not None:
+                self.badge_label = str(badge_label).strip()
+            if pos_label is not None:
+                self.pos_label = str(pos_label).strip()
+            if notes is not None:
+                self.notes = str(notes).strip()
+            if isinstance(url_labels, dict):
+                self.url_labels = {
+                    str(k).strip(): str(v or "").strip()
+                    for k, v in url_labels.items()
+                    if str(k).strip() and str(v or "").strip()
+                }
+            self._save_meta()
+
+            cur_url = self.read_current_url()
+            if isinstance(new_urls, list) and new_urls:
+                target = str(new_urls[0]).strip()
+                if target != cur_url:
+                    return self.update_url(new_urls)
+            return True, "Metadados da tela salvos (sem reiniciar navegador)"
 
     def update_url(self, new_urls):
         if not isinstance(new_urls, list) or not new_urls:
@@ -256,6 +318,10 @@ class RpiController(object):
         return {
             "screen_id": self.screen_id,
             "name": self.name,
+            "badge_label": self.badge_label,
+            "pos_label": self.pos_label,
+            "notes": self.notes,
+            "url_labels": dict(self.url_labels),
             "output": "HDMI-1",
             "cdp_port": 9222 if self.mode == "tela08_cdp" else None,
             "pid": None,
@@ -348,7 +414,14 @@ def make_handler(ctrl):
                 self._json(401, {"ok": False, "error": "PIN de operador invalido"})
                 return
             if path.endswith("/config"):
-                ok, msg = ctrl.update_url(body.get("urls"))
+                ok, msg = ctrl.update_config(
+                    body.get("urls"),
+                    new_name=body.get("name"),
+                    badge_label=body.get("badge_label"),
+                    pos_label=body.get("pos_label"),
+                    notes=body.get("notes"),
+                    url_labels=body.get("url_labels"),
+                )
                 self._json(200 if ok else 400, {"ok": ok, "message": msg, "screen": ctrl.api_dict()})
                 return
             if path.endswith("/action"):

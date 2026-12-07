@@ -169,6 +169,10 @@ def _make_handler(manager):
                         body.get("urls"),
                         body.get("rotate_seconds"),
                         body.get("name"),
+                        badge_label=body.get("badge_label"),
+                        pos_label=body.get("pos_label"),
+                        notes=body.get("notes"),
+                        url_labels=body.get("url_labels"),
                     )
                     if ok:
                         self._send_json(200, {"ok": True, "message": msg, "screen": worker.api_dict()})

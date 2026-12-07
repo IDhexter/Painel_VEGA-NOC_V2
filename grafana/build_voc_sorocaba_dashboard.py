@@ -422,6 +422,58 @@ CSS_STYLES = r"""
   font-size: 11.5px; font-weight: 700; color: #f1f5f9;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+.nocw-tv-client {
+  font-size: 10.5px; font-weight: 600; color: #94a3b8;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  margin-top: -4px;
+}
+.nocw-meta-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 0.9fr) minmax(0, 1.2fr);
+  gap: 8px;
+  padding: 10px 11px;
+  border-radius: 10px;
+  background: rgba(7,13,27,0.82);
+  border: 1px solid rgba(56,189,248,0.24);
+  min-width: 0;
+}
+.nocw-meta-grid > * { min-width: 0; }
+.nocw-meta-notes { grid-column: 1 / -1; }
+@media (max-width: 900px) {
+  .nocw-meta-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.nocw-url-edit-box {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(148,163,184,0.25);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto;
+  gap: 6px;
+  align-items: center;
+  width: 100%;
+}
+@media (max-width: 900px) {
+  .nocw-url-edit-box { grid-template-columns: minmax(0, 1fr); }
+}
+.nocw-url-row-wrap {
+  display: flex; flex-direction: column;
+  padding: 8px 10px; border-radius: 9px;
+  background: #132038; border: 1px solid rgba(148,163,184,0.2);
+  min-width: 0;
+}
+.nocw-url-row-wrap.current { border-color: #10b981; background: rgba(16,185,129,0.1); }
+.nocw-url-row-top {
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+}
+.nocw-presets { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.nocw-preset {
+  padding: 3px 7px; border-radius: 6px;
+  border: 1px solid rgba(148,163,184,0.28);
+  background: #111c33; color: #cbd5e1;
+  font-size: 10.5px; font-weight: 700; cursor: pointer;
+}
+.nocw-preset:hover { border-color: #38bdf8; color: #f8fafc; }
+.nocw-preset.active { border-color: #10b981; background: rgba(16,185,129,0.18); color: #6ee7b7; }
 .nocw-chips { display: flex; flex-wrap: wrap; gap: 3.5px; align-content: flex-start; }
 .nocw-chip {
   font-size: 9.8px; font-weight: 600; color: #cbd5e1;
@@ -604,7 +656,26 @@ HTML_CONTENT = """
       </div>
 
       <div class="nocw-list-box">
-        <div class="nocw-field-lbl">Dashboards Configurados Nesta TV (clique em ▶ para exibir na hora)</div>
+        <div class="nocw-meta-grid">
+          <div>
+            <span class="nocw-field-lbl">✎ Nome da Tela / Cliente</span>
+            <div id="nocwNameMount"></div>
+          </div>
+          <div>
+            <span class="nocw-field-lbl">🏷 Etiqueta (Badge)</span>
+            <div id="nocwBadgeMount"></div>
+          </div>
+          <div>
+            <span class="nocw-field-lbl">📍 Posição / Local</span>
+            <div id="nocwPosMount"></div>
+          </div>
+          <div class="nocw-meta-notes">
+            <span class="nocw-field-lbl">📝 Observação / Nota da TV (opcional)</span>
+            <div id="nocwNotesMount"></div>
+          </div>
+        </div>
+
+        <div class="nocw-field-lbl">Dashboards Configurados Nesta TV (▶ exibir na hora · ✎ editar apelido/URL · ↑↓ ordenar)</div>
         <div class="nocw-url-list" id="nocwUrlList"></div>
 
         <div class="nocw-add-panel">
@@ -615,18 +686,19 @@ HTML_CONTENT = """
           </div>
           <div>
             <span class="nocw-field-lbl">🔗 Adicionar Link Manual (Grafana / Zabbix / URL)</span>
+            <div id="nocwManualAliasMount" style="margin-bottom:6px;"></div>
             <div id="nocwManualMount" style="display:flex;gap:6px;"></div>
             <div style="font-size:11px;color:#64748b;margin-top:6px;">
-              Dica: ao salvar, o Mini-PC grava no <code>host_config.json</code> e aplica na TV física em ~2 segundos sem reiniciar o navegador.
+              Dica: mudar só o nome/etiqueta/apelido salva na hora sem piscar a TV; alterar links aplica em ~2s.
             </div>
           </div>
         </div>
 
         <div class="nocw-save-bar">
           <div class="nocw-rot-wrap">
-            <span>Tempo do carrossel (s):</span>
-            <div id="nocwRotMount" style="width:90px;"></div>
-            <span style="font-size:11px;color:#64748b;">(0 = tela fixa)</span>
+            <span>Carrossel (s):</span>
+            <div id="nocwRotMount" style="width:74px;"></div>
+            <div class="nocw-presets" id="nocwRotPresets"></div>
           </div>
           <div style="display:flex;gap:8px;">
             <button type="button" class="nocw-btn" id="nocwBtnRevert">↺ Descartar Alterações</button>
@@ -672,7 +744,13 @@ return (() => {
     dashboards: [],    // /api/search catalog
     selected: null,    // { ip, port, screenId, label, pos, hostname, accent }
     draftUrls: [],
+    draftLabels: {},   // url -> custom alias
+    draftName: "",
+    draftBadge: "",
+    draftPos: "",
+    draftNotes: "",
     draftRotate: 60,
+    editingIdx: -1,
     shotNonce: Date.now(),
     pin: sessionStorage.getItem(PIN_STORAGE_KEY) || "",
   };
@@ -703,6 +781,13 @@ return (() => {
     }
   }
 
+  function displayUrlLabel(url, labelsMap) {
+    if (labelsMap && labelsMap[url] && String(labelsMap[url]).trim()) {
+      return String(labelsMap[url]).trim();
+    }
+    return shortNameFromUrl(url);
+  }
+
   function updatePinButton() {
     const btn = $("nocwBtnPin");
     if (!btn) return;
@@ -716,11 +801,57 @@ return (() => {
   }
 
   // Injeta <input> dinamicamente (DOMPurify remove <input> do HTML estatico do Business Text)
+  const nameInput = document.createElement("input");
+  nameInput.type = "text";
+  nameInput.className = "nocw-input";
+  nameInput.placeholder = "Ex: Tela 1 — Cliente Novo (Topo Col. 1)";
+  $("nocwNameMount").appendChild(nameInput);
+
+  const badgeInput = document.createElement("input");
+  badgeInput.type = "text";
+  badgeInput.className = "nocw-input";
+  badgeInput.placeholder = "Ex: TV 01";
+  $("nocwBadgeMount").appendChild(badgeInput);
+
+  const posInput = document.createElement("input");
+  posInput.type = "text";
+  posInput.className = "nocw-input";
+  posInput.placeholder = "Ex: Topo · Coluna 1";
+  $("nocwPosMount").appendChild(posInput);
+
+  const notesInput = document.createElement("input");
+  notesInput.type = "text";
+  notesInput.className = "nocw-input";
+  notesInput.placeholder = "Ex: Contato do cliente, turno, chamado ou aviso interno...";
+  $("nocwNotesMount").appendChild(notesInput);
+
+  const syncHeaderPreview = () => {
+    state.draftName = nameInput.value;
+    state.draftBadge = badgeInput.value;
+    state.draftPos = posInput.value;
+    state.draftNotes = notesInput.value;
+    if (state.selected) {
+      const b = state.draftBadge.trim() || state.selected.label;
+      const n = state.draftName.trim() || state.selected.pos;
+      $("nocwEdTitle").textContent = b + " — " + n;
+    }
+  };
+  nameInput.addEventListener("input", syncHeaderPreview);
+  badgeInput.addEventListener("input", syncHeaderPreview);
+  posInput.addEventListener("input", syncHeaderPreview);
+  notesInput.addEventListener("input", syncHeaderPreview);
+
   const searchInput = document.createElement("input");
   searchInput.type = "text";
   searchInput.className = "nocw-input";
   searchInput.placeholder = "Digite cliente ou painel (ex: BAMEX, NextStream, Hanna)...";
   $("nocwSearchMount").appendChild(searchInput);
+
+  const manualAliasInput = document.createElement("input");
+  manualAliasInput.type = "text";
+  manualAliasInput.className = "nocw-input";
+  manualAliasInput.placeholder = "Apelido opcional (ex: Hagrafoods — Rede)";
+  $("nocwManualAliasMount").appendChild(manualAliasInput);
 
   const manualInput = document.createElement("input");
   manualInput.type = "text";
@@ -740,6 +871,37 @@ return (() => {
   rotInput.className = "nocw-input";
   rotInput.value = "60";
   $("nocwRotMount").appendChild(rotInput);
+
+  const PRESETS = [
+    { label: "Fixa", val: 0 },
+    { label: "30s", val: 30 },
+    { label: "60s", val: 60 },
+    { label: "120s", val: 120 },
+    { label: "300s", val: 300 },
+  ];
+  function renderRotPresets() {
+    const wrap = $("nocwRotPresets");
+    if (!wrap) return;
+    wrap.innerHTML = "";
+    const cur = parseInt(rotInput.value || "0", 10);
+    PRESETS.forEach((p) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "nocw-preset" + (cur === p.val ? " active" : "");
+      b.textContent = p.label;
+      b.addEventListener("click", () => {
+        rotInput.value = String(p.val);
+        state.draftRotate = p.val;
+        renderRotPresets();
+      });
+      wrap.appendChild(b);
+    });
+  }
+  rotInput.addEventListener("input", () => {
+    state.draftRotate = parseInt(rotInput.value || "0", 10) || 0;
+    renderRotPresets();
+  });
+  renderRotPresets();
 
   const pinInput = document.createElement("input");
   pinInput.type = "password";
@@ -797,10 +959,26 @@ return (() => {
     };
   }
 
-  function findLiveScreen(ip, screenId) {
-    const h = state.hosts[ip];
-    if (!h || !Array.isArray(h.screens)) return null;
-    return h.screens.find((s) => String(s.screen_id) === String(screenId)) || null;
+  // Auto-descoberta resiliente a troca de IP via DHCP (ex.: Barueri wlan0 .41-.46):
+  // Procura primeiro no IP configurado; se o screen_id estiver em outro host polled, resolve automaticamente!
+  function resolveLiveScreen(meta) {
+    const sid = String(meta.screenId);
+    const direct = state.hosts[meta.ip];
+    if (direct && Array.isArray(direct.screens)) {
+      const hit = direct.screens.find((s) => String(s.screen_id) === sid);
+      if (hit) {
+        return { ip: meta.ip, hostname: direct.hostname || meta.hostname, hostData: direct, screen: hit };
+      }
+    }
+    for (const [ip, h] of Object.entries(state.hosts)) {
+      if (h && h.ok && Array.isArray(h.screens)) {
+        const hit = h.screens.find((s) => String(s.screen_id) === sid);
+        if (hit) {
+          return { ip, hostname: h.hostname || meta.hostname, hostData: h, screen: hit };
+        }
+      }
+    }
+    return { ip: meta.ip, hostname: meta.hostname, hostData: direct || null, screen: null };
   }
 
   function renderGrid() {
@@ -839,7 +1017,6 @@ return (() => {
       const sec = document.createElement("div");
       sec.className = "nocw-site-section";
 
-      // Per-site online count
       const siteIps = new Set();
       site.columns.forEach((c) => {
         siteIps.add(c.topScreen.ip || c.ip);
@@ -867,10 +1044,14 @@ return (() => {
         const colEl = document.createElement("div");
         colEl.className = "nocw-col" + (col.centerAccent ? " center" : "");
 
+        const resolvedBySlot = {};
         ["top", "bot"].forEach((slot) => {
           const meta = getScreenMeta(col, slot);
-          const live = findLiveScreen(meta.ip, meta.screenId);
-          const isSel = state.selected && state.selected.ip === meta.ip && state.selected.screenId === meta.screenId;
+          const res = resolveLiveScreen(meta);
+          resolvedBySlot[slot] = res;
+          const live = res.screen;
+          const activeIp = res.ip;
+          const isSel = state.selected && state.selected.screenId === meta.screenId;
 
           const tv = document.createElement("div");
           tv.className = "nocw-tv" + (isSel ? " selected" : "");
@@ -881,7 +1062,7 @@ return (() => {
 
           const badge = document.createElement("span");
           badge.className = "nocw-tv-badge" + (meta.accent ? " " + meta.accent : "");
-          badge.textContent = meta.label;
+          badge.textContent = (live && live.badge_label) ? live.badge_label : meta.label;
           bezel.appendChild(badge);
 
           const stBadge = document.createElement("span");
@@ -904,8 +1085,8 @@ return (() => {
 
           if (live) {
             const img = document.createElement("img");
-            img.src = "http://" + meta.ip + ":" + meta.port + "/api/screenshot/" + meta.screenId + "?t=" + state.shotNonce;
-            img.alt = meta.label;
+            img.src = "http://" + activeIp + ":" + meta.port + "/api/screenshot/" + meta.screenId + "?t=" + state.shotNonce;
+            img.alt = badge.textContent;
             img.onerror = () => {
               img.style.display = "none";
             };
@@ -913,32 +1094,47 @@ return (() => {
           } else {
             const ph = document.createElement("div");
             ph.className = "nocw-bezel-placeholder";
-            ph.textContent = "Sem resposta em " + meta.ip + ":" + meta.port;
+            ph.textContent = "Sem resposta em " + activeIp + ":" + meta.port;
             bezel.appendChild(ph);
           }
           tv.appendChild(bezel);
 
           const metaRow = document.createElement("div");
           metaRow.className = "nocw-tv-meta";
-          metaRow.innerHTML =
-            '<span class="nocw-tv-pos">' + meta.pos + "</span>" +
-            '<span class="nocw-tv-ip">' + meta.ip + "</span>";
+          const posSpan = document.createElement("span");
+          posSpan.className = "nocw-tv-pos";
+          posSpan.textContent = (live && live.pos_label) ? live.pos_label : meta.pos;
+          const ipSpan = document.createElement("span");
+          ipSpan.className = "nocw-tv-ip";
+          ipSpan.textContent = activeIp;
+          metaRow.appendChild(posSpan);
+          metaRow.appendChild(ipSpan);
           tv.appendChild(metaRow);
 
           const nowEl = document.createElement("div");
           nowEl.className = "nocw-tv-now";
           nowEl.textContent = live
-            ? (live.current_title || shortNameFromUrl(live.current_url || live.target_url)).replace(/ - Dashboards - Grafana$/i, "")
+            ? (live.name || live.current_title || shortNameFromUrl(live.current_url || live.target_url))
             : "Aguardando telemetria...";
+          nowEl.title = nowEl.textContent;
           tv.appendChild(nowEl);
+
+          if (live && live.notes) {
+            const noteEl = document.createElement("div");
+            noteEl.className = "nocw-tv-client";
+            noteEl.textContent = "📝 " + live.notes;
+            noteEl.title = live.notes;
+            tv.appendChild(noteEl);
+          }
 
           const chips = document.createElement("div");
           chips.className = "nocw-chips";
           const urls = live && Array.isArray(live.urls) ? live.urls : [];
+          const labelsMap = (live && live.url_labels) ? live.url_labels : {};
           urls.slice(0, 6).forEach((u, idx) => {
             const ch = document.createElement("span");
             ch.className = "nocw-chip" + (live && idx === live.url_index ? " active" : "");
-            ch.textContent = shortNameFromUrl(u);
+            ch.textContent = displayUrlLabel(u, labelsMap);
             ch.title = u;
             chips.appendChild(ch);
           });
@@ -951,8 +1147,8 @@ return (() => {
         const foot = document.createElement("div");
         foot.className = "nocw-col-foot";
         if (col.kind === "rpi-pair") {
-          const hTop = state.hosts[col.topScreen.ip];
-          const hBot = state.hosts[col.botScreen.ip];
+          const hTop = resolvedBySlot.top.hostData;
+          const hBot = resolvedBySlot.bot.hostData;
           const tTag = col.topScreen.shortTag || col.topScreen.label;
           const bTag = col.botScreen.shortTag || col.botScreen.label;
           foot.innerHTML =
@@ -976,10 +1172,24 @@ return (() => {
 
   function selectScreen(meta) {
     state.selected = meta;
-    const live = findLiveScreen(meta.ip, meta.screenId);
+    const res = resolveLiveScreen(meta);
+    const live = res.screen;
     state.draftUrls = live && Array.isArray(live.urls) ? live.urls.slice() : [];
+    state.draftLabels = Object.assign({}, (live && live.url_labels) ? live.url_labels : {});
+    state.draftName = (live && live.name) ? live.name : meta.pos;
+    state.draftBadge = (live && live.badge_label) ? live.badge_label : meta.label;
+    state.draftPos = (live && live.pos_label) ? live.pos_label : meta.pos;
+    state.draftNotes = (live && live.notes) ? live.notes : "";
     state.draftRotate = live ? Number(live.rotate_seconds || 0) : 60;
+    state.editingIdx = -1;
+
+    nameInput.value = state.draftName;
+    badgeInput.value = state.draftBadge;
+    posInput.value = state.draftPos;
+    notesInput.value = state.draftNotes;
     rotInput.value = String(state.draftRotate);
+    renderRotPresets();
+
     $("nocwEditor").classList.add("open");
     renderGrid();
     renderEditor();
@@ -989,17 +1199,22 @@ return (() => {
   function renderEditor() {
     if (!state.selected) return;
     const m = state.selected;
-    const hostData = state.hosts[m.ip];
-    const live = findLiveScreen(m.ip, m.screenId);
+    const res = resolveLiveScreen(m);
+    const activeIp = res.ip;
+    const activeHost = res.hostname;
+    const hostData = res.hostData;
+    const live = res.screen;
 
-    $("nocwEdTitle").textContent = m.label + " — " + (live ? live.name : m.pos);
+    const dispBadge = state.draftBadge.trim() || (live && live.badge_label) || m.label;
+    const dispName = state.draftName.trim() || (live && live.name) || m.pos;
+    $("nocwEdTitle").textContent = dispBadge + " — " + dispName;
     $("nocwEdSub").textContent =
-      m.hostname + " · " + m.ip + ":" + m.port +
+      activeHost + " · " + activeIp + ":" + m.port +
       (live && live.output ? " · " + live.output : "") +
       (live && live.paused ? " · ⏸ CARROSSEL PAUSADO" : "");
 
     $("nocwEdImg").src =
-      "http://" + m.ip + ":" + m.port + "/api/screenshot/" + m.screenId + "?t=" + Date.now();
+      "http://" + activeIp + ":" + m.port + "/api/screenshot/" + m.screenId + "?t=" + Date.now();
 
     const pBtn = $("nocwBtnPauseToggle");
     if (live && live.paused) {
@@ -1027,29 +1242,48 @@ return (() => {
     }
 
     state.draftUrls.forEach((url, idx) => {
-      const row = document.createElement("div");
-      row.className = "nocw-url-row" + (live && idx === live.url_index ? " current" : "");
+      const wrap = document.createElement("div");
+      wrap.className = "nocw-url-row-wrap" + (live && idx === live.url_index ? " current" : "");
+
+      const topRow = document.createElement("div");
+      topRow.className = "nocw-url-row-top";
 
       const idxEl = document.createElement("div");
       idxEl.className = "nocw-url-idx";
       idxEl.textContent = String(idx + 1);
-      row.appendChild(idxEl);
+      topRow.appendChild(idxEl);
 
       const info = document.createElement("div");
       info.className = "nocw-url-info";
-      info.innerHTML =
-        '<div class="nocw-url-label">' + shortNameFromUrl(url) + "</div>" +
-        '<div class="nocw-url-raw" title="' + url.replace(/"/g, "&quot;") + '">' + url + "</div>";
-      row.appendChild(info);
+      const lblDiv = document.createElement("div");
+      lblDiv.className = "nocw-url-label";
+      lblDiv.textContent = displayUrlLabel(url, state.draftLabels);
+      const rawDiv = document.createElement("div");
+      rawDiv.className = "nocw-url-raw";
+      rawDiv.textContent = url;
+      rawDiv.title = url;
+      info.appendChild(lblDiv);
+      info.appendChild(rawDiv);
+      topRow.appendChild(info);
 
-      // Jump immediately to this URL on the physical TV
       const btnGo = document.createElement("button");
       btnGo.type = "button";
       btnGo.className = "nocw-btn sm";
       btnGo.textContent = "▶";
       btnGo.title = "Exibir este dashboard agora na TV";
       btnGo.addEventListener("click", () => sendAction("goto", { index: idx }));
-      row.appendChild(btnGo);
+      topRow.appendChild(btnGo);
+
+      const btnEdit = document.createElement("button");
+      btnEdit.type = "button";
+      btnEdit.className = "nocw-btn sm" + (state.editingIdx === idx ? " accent" : "");
+      btnEdit.textContent = "✎";
+      btnEdit.title = "Editar apelido e URL deste item";
+      btnEdit.addEventListener("click", () => {
+        state.editingIdx = (state.editingIdx === idx) ? -1 : idx;
+        renderEditor();
+      });
+      topRow.appendChild(btnEdit);
 
       const btnUp = document.createElement("button");
       btnUp.type = "button";
@@ -1061,9 +1295,10 @@ return (() => {
         const t = state.draftUrls[idx - 1];
         state.draftUrls[idx - 1] = state.draftUrls[idx];
         state.draftUrls[idx] = t;
+        state.editingIdx = -1;
         renderEditor();
       });
-      row.appendChild(btnUp);
+      topRow.appendChild(btnUp);
 
       const btnDn = document.createElement("button");
       btnDn.type = "button";
@@ -1075,9 +1310,10 @@ return (() => {
         const t = state.draftUrls[idx + 1];
         state.draftUrls[idx + 1] = state.draftUrls[idx];
         state.draftUrls[idx] = t;
+        state.editingIdx = -1;
         renderEditor();
       });
-      row.appendChild(btnDn);
+      topRow.appendChild(btnDn);
 
       const btnDel = document.createElement("button");
       btnDel.type = "button";
@@ -1085,12 +1321,58 @@ return (() => {
       btnDel.textContent = "✕";
       btnDel.title = "Remover da lista";
       btnDel.addEventListener("click", () => {
+        delete state.draftLabels[url];
         state.draftUrls.splice(idx, 1);
+        state.editingIdx = -1;
         renderEditor();
       });
-      row.appendChild(btnDel);
+      topRow.appendChild(btnDel);
 
-      listEl.appendChild(row);
+      wrap.appendChild(topRow);
+
+      // Edicao inline do apelido e da URL
+      if (state.editingIdx === idx) {
+        const edBox = document.createElement("div");
+        edBox.className = "nocw-url-edit-box";
+
+        const aInp = document.createElement("input");
+        aInp.type = "text";
+        aInp.className = "nocw-input";
+        aInp.placeholder = "Apelido no card (opcional)";
+        aInp.value = state.draftLabels[url] || "";
+
+        const uInp = document.createElement("input");
+        uInp.type = "text";
+        uInp.className = "nocw-input";
+        uInp.placeholder = "http://... ou https://...";
+        uInp.value = url;
+
+        const btnApply = document.createElement("button");
+        btnApply.type = "button";
+        btnApply.className = "nocw-btn sm primary";
+        btnApply.textContent = "✓ OK";
+        btnApply.addEventListener("click", () => {
+          const newUrl = uInp.value.trim();
+          const newAlias = aInp.value.trim();
+          if (!newUrl.startsWith("http://") && !newUrl.startsWith("https://")) {
+            showToast("A URL deve começar com http:// ou https://", "err");
+            return;
+          }
+          delete state.draftLabels[url];
+          state.draftUrls[idx] = newUrl;
+          if (newAlias) state.draftLabels[newUrl] = newAlias;
+          state.editingIdx = -1;
+          renderEditor();
+          showToast("Item atualizado na lista (clique em Salvar para aplicar).", "ok");
+        });
+
+        edBox.appendChild(aInp);
+        edBox.appendChild(uInp);
+        edBox.appendChild(btnApply);
+        wrap.appendChild(edBox);
+      }
+
+      listEl.appendChild(wrap);
     });
   }
 
@@ -1122,6 +1404,7 @@ return (() => {
           d.url +
           "?orgId=1&from=now-5m&to=now&refresh=30s&kiosk=true";
         state.draftUrls.push(fullUrl);
+        if (d.title) state.draftLabels[fullUrl] = d.title;
         renderEditor();
         showToast("Adicionado à lista (clique em Salvar para aplicar na TV).", "ok");
       });
@@ -1133,12 +1416,15 @@ return (() => {
 
   manualBtn.addEventListener("click", () => {
     const val = manualInput.value.trim();
+    const alias = manualAliasInput.value.trim();
     if (!val.startsWith("http://") && !val.startsWith("https://")) {
       showToast("A URL deve começar com http:// ou https://", "err");
       return;
     }
     state.draftUrls.push(val);
+    if (alias) state.draftLabels[val] = alias;
     manualInput.value = "";
+    manualAliasInput.value = "";
     renderEditor();
     showToast("URL adicionada à lista (clique em Salvar para aplicar).", "ok");
   });
@@ -1165,12 +1451,13 @@ return (() => {
   function sendAction(act, extra) {
     if (!state.selected) return;
     const m = state.selected;
+    const activeIp = resolveLiveScreen(m).ip;
     requestPin(async (pin) => {
       try {
         const payload = Object.assign({ pin, action: act }, extra || {});
-        const res = await apiPost(m.ip, m.port, "/api/screen/" + m.screenId + "/action", payload);
+        const res = await apiPost(activeIp, m.port, "/api/screen/" + m.screenId + "/action", payload);
         showToast("✅ " + (res.message || "Comando enviado!"), "ok");
-        await pollHost(m.ip, m.port);
+        await pollHost(activeIp, m.port);
         setTimeout(() => {
           state.shotNonce = Date.now();
           renderGrid();
@@ -1188,8 +1475,9 @@ return (() => {
     if (btn.id === "nocwBtnShotNow") {
       if (!state.selected) return;
       const m = state.selected;
+      const activeIp = resolveLiveScreen(m).ip;
       $("nocwEdImg").src =
-        "http://" + m.ip + ":" + m.port + "/api/screenshot/" + m.screenId + "?force=1&t=" + Date.now();
+        "http://" + activeIp + ":" + m.port + "/api/screenshot/" + m.screenId + "?force=1&t=" + Date.now();
       showToast("📸 Atualizando print ao vivo...", "ok");
       return;
     }
@@ -1203,17 +1491,31 @@ return (() => {
       return;
     }
     const m = state.selected;
+    const activeIp = resolveLiveScreen(m).ip;
     const rot = parseInt(rotInput.value || "60", 10);
+    // Filtra url_labels apenas para URLs presentes na lista atual
+    const cleanLabels = {};
+    state.draftUrls.forEach((u) => {
+      if (state.draftLabels[u] && String(state.draftLabels[u]).trim()) {
+        cleanLabels[u] = String(state.draftLabels[u]).trim();
+      }
+    });
     requestPin(async (pin) => {
       try {
-        const res = await apiPost(m.ip, m.port, "/api/screen/" + m.screenId + "/config", {
+        const res = await apiPost(activeIp, m.port, "/api/screen/" + m.screenId + "/config", {
           pin,
+          name: nameInput.value.trim(),
+          badge_label: badgeInput.value.trim(),
+          pos_label: posInput.value.trim(),
+          notes: notesInput.value.trim(),
+          url_labels: cleanLabels,
           urls: state.draftUrls,
           rotate_seconds: isNaN(rot) ? 60 : rot,
         });
-        showToast("✅ " + (res.message || "Aplicado na TV!"), "ok");
-        await pollHost(m.ip, m.port);
+        showToast("✅ " + (res.message || "Salvo e aplicado!"), "ok");
+        await pollHost(activeIp, m.port);
         renderGrid();
+        renderEditor();
         setTimeout(() => {
           state.shotNonce = Date.now();
           renderGrid();
@@ -1337,7 +1639,7 @@ def build_dashboard_json(env, uid="alw8fm9", title="VOC - Sorocaba", folder_uid=
                 "datasource": {"type": "datasource", "uid": "-- Mixed --"},
                 "title": "",
                 "transparent": True,
-                "gridPos": {"h": 68, "w": 24, "x": 0, "y": 0},
+                "gridPos": {"h": 74, "w": 24, "x": 0, "y": 0},
                 "targets": [],
                 "options": {
                     "content": clean_html,

@@ -133,6 +133,10 @@ class ScreenWorker(object):
         self.cfg = cfg
         self.screen_id = str(cfg["screen_id"])
         self.name = cfg.get("name", "Tela {}".format(self.screen_id))
+        self.badge_label = str(cfg.get("badge_label", "") or "").strip()
+        self.pos_label = str(cfg.get("pos_label", "") or "").strip()
+        self.notes = str(cfg.get("notes", "") or "").strip()
+        self.url_labels = dict(cfg.get("url_labels", {}) or {})
         self.output = cfg.get("output", "")
         self.pos = cfg.get("pos", [0, 0])
         self.size = cfg.get("size", [1920, 1080])
@@ -626,6 +630,10 @@ class ScreenWorker(object):
         return {
             "screen_id": self.screen_id,
             "name": self.name,
+            "badge_label": self.badge_label,
+            "pos_label": self.pos_label,
+            "notes": self.notes,
+            "url_labels": dict(self.url_labels),
             "output": self.output,
             "cdp_port": self.cdp_port,
             "pid": self.proc.pid if (self.proc and self.proc.poll() is None) else None,
@@ -694,7 +702,17 @@ class NocKioskManager(object):
                 return w
         return None
 
-    def update_screen_config(self, screen_id, new_urls, rotate_seconds=None, new_name=None):
+    def update_screen_config(
+        self,
+        screen_id,
+        new_urls,
+        rotate_seconds=None,
+        new_name=None,
+        badge_label=None,
+        pos_label=None,
+        notes=None,
+        url_labels=None,
+    ):
         worker = self.get_worker(screen_id)
         if not worker:
             return False, "Tela nao encontrada"
@@ -725,6 +743,15 @@ class NocKioskManager(object):
             if rot != 0 and rot < 10:
                 return False, "rotate_seconds deve ser 0 (fixa) ou >= 10s"
 
+        cleaned_labels = None
+        if isinstance(url_labels, dict):
+            cleaned_labels = {}
+            for k, v in url_labels.items():
+                ks = str(k).strip()
+                vs = str(v or "").strip()
+                if ks and vs:
+                    cleaned_labels[ks] = vs
+
         with self.cfg_lock:
             # Persiste atomicamente em host_config.json preservando backup
             try:
@@ -735,8 +762,16 @@ class NocKioskManager(object):
                     if str(sc.get("screen_id")) == worker.screen_id:
                         sc["urls"] = cleaned_raw
                         sc["rotate_seconds"] = rot
-                        if new_name:
+                        if new_name is not None and str(new_name).strip():
                             sc["name"] = str(new_name).strip()
+                        if badge_label is not None:
+                            sc["badge_label"] = str(badge_label).strip()
+                        if pos_label is not None:
+                            sc["pos_label"] = str(pos_label).strip()
+                        if notes is not None:
+                            sc["notes"] = str(notes).strip()
+                        if cleaned_labels is not None:
+                            sc["url_labels"] = cleaned_labels
                         break
                 tmp_path = self.config_path + ".tmp"
                 with open(tmp_path, "w", encoding="utf-8") as fh:
@@ -747,21 +782,40 @@ class NocKioskManager(object):
                 self.logger.error("[Tela %s] Erro ao salvar host_config.json: %s", worker.screen_id, exc)
                 return False, "Falha ao salvar configuracao em disco: {}".format(exc)
 
-            # Hot-reload imediato na TV fisica via CDP!
+            # Hot-reload imediato na TV fisica apenas se as URLs mudaram (zero piscada ao renomear)
             with worker.lock:
+                urls_changed = (worker.urls != cleaned_expanded)
                 worker.urls = cleaned_expanded
                 worker.rotate_seconds = rot
-                if new_name:
+                if new_name is not None and str(new_name).strip():
                     worker.name = str(new_name).strip()
-                worker.url_idx = 0
-                worker.paused = False
-            ok, nav_msg = worker.navigate_now(worker.target_url)
+                if badge_label is not None:
+                    worker.badge_label = str(badge_label).strip()
+                if pos_label is not None:
+                    worker.pos_label = str(pos_label).strip()
+                if notes is not None:
+                    worker.notes = str(notes).strip()
+                if cleaned_labels is not None:
+                    worker.url_labels = cleaned_labels
+                if urls_changed:
+                    worker.url_idx = 0
+                    worker.paused = False
+
+            if urls_changed:
+                ok, nav_msg = worker.navigate_now(worker.target_url)
+                self.write_status()
+                self.logger.info(
+                    "[Tela %s] Config atualizada via API (%d URLs, %ds) -> hot-reload: %s (%s)",
+                    worker.screen_id, len(cleaned_expanded), rot, ok, nav_msg,
+                )
+                return True, "Salvo e aplicado na TV ({} links, {}s)".format(len(cleaned_expanded), rot)
+
             self.write_status()
             self.logger.info(
-                "[Tela %s] Config atualizada via API (%d URLs, %ds) -> hot-reload: %s (%s)",
-                worker.screen_id, len(cleaned_expanded), rot, ok, nav_msg,
+                "[Tela %s] Metadados/tempo atualizados via API (nome=%r, %ds) sem recarregar TV",
+                worker.screen_id, worker.name, rot,
             )
-            return True, "Salvo e aplicado na TV ({} links, {}s)".format(len(cleaned_expanded), rot)
+            return True, "Alteracoes salvas (nome/tempo/rotulos atualizados sem piscar a TV)"
 
     def _setup_logger(self, log_path):
         os.makedirs(os.path.dirname(os.path.abspath(log_path)), exist_ok=True)

@@ -95,14 +95,14 @@ def connect_host(host_cfg, env):
     return client, ip, user
 
 
-def deploy_host(hostname, wall_cfg, env, screenshot_dir=None):
+def deploy_host(hostname, wall_cfg, env, screenshot_dir=None, code_only=False):
     host_cfg = wall_cfg["hosts"][hostname]
     run_user = host_cfg.get("run_user", "vegaadm")
     run_home = "/home/{}".format(run_user)
     app_dir = "{}/noc-v2".format(run_home)
 
     print("=" * 72)
-    print("[DEPLOY V2] Host: {} (usuario servico: {})".format(hostname, run_user))
+    print("[DEPLOY V2{}] Host: {} (usuario servico: {})".format(" CODE-ONLY" if code_only else "", hostname, run_user))
     client, ip, ssh_user = connect_host(host_cfg, env)
     sudo_prefix = "" if ssh_user == "root" else "sudo "
 
@@ -204,12 +204,15 @@ RBEOT
                 "{}/start_noc_v2.sh".format(app_dir),
                 0o755,
             )
-            sftp_put_lf(
-                sftp,
-                json.dumps(merged, indent=2, ensure_ascii=False) + "\n",
-                "{}/host_config.json".format(app_dir),
-                0o644,
-            )
+            if not code_only:
+                sftp_put_lf(
+                    sftp,
+                    json.dumps(merged, indent=2, ensure_ascii=False) + "\n",
+                    "{}/host_config.json".format(app_dir),
+                    0o644,
+                )
+            else:
+                print("  [CODE-ONLY] Preservando host_config.json existente no host.")
             sftp_put_lf(
                 sftp,
                 secrets_text,
@@ -360,6 +363,7 @@ def main():
     parser.add_argument("--host", help="Nome do host alvo (ex.: VOC-SOR-TELA01-06)")
     parser.add_argument("--all", action="store_true", help="Aplica em todos os hosts com enabled=true")
     parser.add_argument("--rollback", action="store_true", help="Executa rollback para V1 no host")
+    parser.add_argument("--code-only", action="store_true", help="Atualiza apenas os scripts do agente preservando host_config.json")
     parser.add_argument("--screenshot", default=None, help="Diretorio para salvar screenshots CDP pos-deploy")
     args = parser.parse_args()
 
@@ -383,7 +387,7 @@ def main():
         if args.rollback:
             ok = rollback_host(h, wall_cfg, env) and ok
         else:
-            ok = deploy_host(h, wall_cfg, env, screenshot_dir=args.screenshot) and ok
+            ok = deploy_host(h, wall_cfg, env, screenshot_dir=args.screenshot, code_only=args.code_only) and ok
 
     sys.exit(0 if ok else 1)
 
